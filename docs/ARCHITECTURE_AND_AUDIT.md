@@ -8,17 +8,17 @@ Technical reference for the **NYC Coffee Shop Retail Analytics & Executive BI Pl
 
 | Stage | Artifact | Key Engineering Decisions |
 | :--- | :--- | :--- |
-| **1. Raw POS Ingestion & EDA** | [Coffee_Shop_Sales_Analysis.ipynb](notebooks/Coffee_Shop_Sales_Analysis.ipynb) | Reads raw POS CSV strictly as strings first (`transaction_id`, dates `%m/%d/%y`, times `%H:%M:%S`), trims stray spaces, preserves `float64` financial precision on `unit_price`, computes RAM-optimized feature columns (`day_type` unified to `Weekday`/`Weekend`), and exports compressed Parquet. |
-| **2. Cleaned Analytical Snapshot** | [coffee_shop_sales_clean.parquet](data/processed/coffee_shop_sales_clean.parquet) | Compresses the `25.31 MB` cleaned CSV export down to `1.56 MB` (`93.8%` storage reduction) while retaining exact types and control totals (`149,116` rows, `214,470` units, `698,812.33` sales). |
-| **3. SQL Server Warehouse (`sql/01`–`07`)** | [sql/](sql/) | Builds `CoffeeShopAnalytics` with staging (`stg.CoffeeShopSales`, `stg.vCoffeeShopSalesTyped`), ETL audit logging (`etl.LoadAudit`), Kimball dimensions (`DimDate`, `DimTime`, `DimStore`, `DimProduct`), and clustered/nonclustered indexed `dbo.FactSales`. |
-| **4. Executive BI Layer** | [Coffee_Shop_Sales_Dashboard.pbix](powerbi/Coffee_Shop_Sales_Dashboard.pbix) | Connects directly to SQL Server via parameterized Power Query (`pServerName`, `pDatabaseName`), computes `60` DAX measures in `'Key Measures'`, and delivers 5 analytical pages plus a hidden `Data Notes` audit page. |
-| **5. Automated Logic & Quality Tests** | [validate_sql_logic.py](tests/validate_sql_logic.py) & [test_pipeline_validation.py](tests/test_pipeline_validation.py) | Parses set-based T-SQL scripts via `sqlglot`, executes full Star Schema ETL, all `10` QC checks (`QC01`–`QC10`), and all `22` analytical queries (`Q01`–`Q22`) in DuckDB against `pandas` ground truth, and verifies Parquet control totals. |
+| **1. Raw POS Ingestion & EDA** | [Coffee_Shop_Sales_Analysis.ipynb](../notebooks/Coffee_Shop_Sales_Analysis.ipynb) | Reads the raw POS dataset ([Coffee Shop Sales Dataset on Kaggle](https://www.kaggle.com/datasets/srisyra02/coffee-shop-sales-dataset), `149,116` rows) strictly as strings first (`transaction_id`, dates `%m/%d/%y`, times `%H:%M:%S`), trims stray spaces, preserves `float64` financial precision on `unit_price`, computes RAM-optimized feature columns (`day_type` unified to `Weekday`/`Weekend`), and exports compressed Parquet. |
+| **2. Cleaned Analytical Snapshot** | [coffee_shop_sales_clean.parquet](../data/processed/coffee_shop_sales_clean.parquet) | Compresses the `25.31 MB` cleaned CSV export down to `1.56 MB` (`93.8%` storage reduction) while retaining exact types and control totals (`149,116` rows, `214,470` units, `698,812.33` sales). |
+| **3. SQL Server Warehouse (`sql/01`–`07`)** | [sql/](../sql/) | Builds `CoffeeShopAnalytics` with staging (`stg.CoffeeShopSales`, `stg.vCoffeeShopSalesTyped`), ETL audit logging (`etl.LoadAudit`), Kimball dimensions (`DimDate`, `DimTime`, `DimStore`, `DimProduct`), and clustered/nonclustered indexed `dbo.FactSales`. |
+| **4. Executive BI Layer** | [Coffee_Shop_Sales_Dashboard.pbix](../powerbi/Coffee_Shop_Sales_Dashboard.pbix) | Connects directly to SQL Server via parameterized Power Query (`pServerName`, `pDatabaseName`), computes `60` DAX measures in `'Key Measures'`, and delivers 5 analytical pages plus a hidden `Data Notes` audit page. |
+| **5. Automated Logic & Quality Tests** | [validate_sql_logic.py](../tests/validate_sql_logic.py) & [test_pipeline_validation.py](../tests/test_pipeline_validation.py) | Parses set-based T-SQL scripts via `sqlglot`, executes full Star Schema ETL, all `10` QC checks (`QC01`–`QC10`), and all `22` analytical queries (`Q01`–`Q22`) in DuckDB against `pandas` ground truth, and verifies Parquet control totals. |
 
 ---
 
 ## 2. Python EDA & Memory Optimization
 
-Audited inside [Coffee_Shop_Sales_Analysis.ipynb](notebooks/Coffee_Shop_Sales_Analysis.ipynb) across `145` sequentially executed code cells (`pandas 3.0.5`, `numpy 2.5.2`, `pyarrow 26.0.0`):
+Audited inside [Coffee_Shop_Sales_Analysis.ipynb](../notebooks/Coffee_Shop_Sales_Analysis.ipynb) across `145` sequentially executed code cells (`pandas 3.0.5`, `numpy 2.5.2`, `pyarrow 26.0.0`):
 - **DataFrame RAM Optimization:** Downcast integer keys/counts (`transaction_id` to `int32`) and applied dictionary/categorical encoding where appropriate while explicitly retaining `unit_price` as `float64` to prevent floating-point rounding drift in revenue arithmetic. Memory footprint dropped from `21.82 MB` to `7.02 MB` (`67.8%` RAM reduction).
 - **Disk Footprint Optimization:** Exported typed Parquet (`1.56 MB`) vs cleaned CSV (`25.31 MB`), cutting disk usage by `93.8%` for fast reproducible local analytics without tracking raw/intermediate CSVs in Git.
 - **Taxonomy Alignment:** Standardized `day_type` strictly to `Weekday` and `Weekend` to match SQL query `Q14` and Power BI's `DimDate[Day Type]` attribute.
@@ -28,14 +28,14 @@ Audited inside [Coffee_Shop_Sales_Analysis.ipynb](notebooks/Coffee_Shop_Sales_An
 ## 3. SQL Server Star Schema & 10 Automated QC Gates
 
 ### Execution Sequence
-1. [01_create_database.sql](sql/01_create_database.sql) — Creates `CoffeeShopAnalytics`, configures recovery settings, and creates schemas `stg`, `dbo`, `etl`.
-2. [02_create_staging_table.sql](sql/02_create_staging_table.sql) — Defines `stg.CoffeeShopSales` (typed safely on read as `VARCHAR`), `etl.LoadAudit`, and the strongly typed cleaning view `stg.vCoffeeShopSalesTyped` (`LTRIM`/`RTRIM`, `TRY_CONVERT` date style `1`, `price_has_extra_decimals` flag, `date_key` `YYYYMMDD`, `time_key` `HHMMSS`).
-3. [02b_bulk_insert_staging.sql](sql/02b_bulk_insert_staging.sql) — Parameterized SQLCMD `BULK INSERT` script (`CODEPAGE = '65001'`, `ROWTERMINATOR = '0x0d0a'`, `FIRSTROW = 2`) with a `149,116`-row staging guard.
-4. [03_create_dimensions.sql](sql/03_create_dimensions.sql) — Builds `dbo.DimDate` (`181` continuous days populated via recursive CTE stored procedure `etl.usp_PopulateDimDate`), `dbo.DimTime` (`86,400` exact second-of-day rows with `Morning`/`Midday`/`Afternoon`/`Evening` buckets), `dbo.DimStore`, and `dbo.DimProduct`.
-5. [04_create_fact_sales.sql](sql/04_create_fact_sales.sql) — Builds `dbo.FactSales` with clustered PK (`transaction_id`), 4 foreign keys, positive quantity/price/amount `CHECK` constraints, and 4 covering nonclustered indexes (`IX_FactSales_*` with `INCLUDE (transaction_qty, sales_amount)`).
-6. [05_load_data.sql](sql/05_load_data.sql) — Atomic stored procedure `etl.usp_LoadWarehouse` performing pre-load validation, SCD Type 1 updates on `DimStore` and `DimProduct`, dynamic date calendar expansion, atomic `FactSales` reload, and `etl.LoadAudit` logging.
-7. [06_data_quality_checks.sql](sql/06_data_quality_checks.sql) — Executes the 10 automated reconciliation gates below.
-8. [07_analytical_queries.sql](sql/07_analytical_queries.sql) — 22 business, seasonality, Pareto, and anomaly audit queries (`Q01`–`Q22`).
+1. [01_create_database.sql](../sql/01_create_database.sql) — Creates `CoffeeShopAnalytics`, configures recovery settings, and creates schemas `stg`, `dbo`, `etl`.
+2. [02_create_staging_table.sql](../sql/02_create_staging_table.sql) — Defines `stg.CoffeeShopSales` (typed safely on read as `VARCHAR`), `etl.LoadAudit`, and the strongly typed cleaning view `stg.vCoffeeShopSalesTyped` (`LTRIM`/`RTRIM`, `TRY_CONVERT` date style `1`, `price_has_extra_decimals` flag, `date_key` `YYYYMMDD`, `time_key` `HHMMSS`).
+3. [02b_bulk_insert_staging.sql](../sql/02b_bulk_insert_staging.sql) — Parameterized SQLCMD `BULK INSERT` script (`CODEPAGE = '65001'`, `ROWTERMINATOR = '0x0d0a'`, `FIRSTROW = 2`) with a `149,116`-row staging guard.
+4. [03_create_dimensions.sql](../sql/03_create_dimensions.sql) — Builds `dbo.DimDate` (`181` continuous days populated via recursive CTE stored procedure `etl.usp_PopulateDimDate`), `dbo.DimTime` (`86,400` exact second-of-day rows with `Morning`/`Midday`/`Afternoon`/`Evening` buckets), `dbo.DimStore`, and `dbo.DimProduct`.
+5. [04_create_fact_sales.sql](../sql/04_create_fact_sales.sql) — Builds `dbo.FactSales` with clustered PK (`transaction_id`), 4 foreign keys, positive quantity/price/amount `CHECK` constraints, and 4 covering nonclustered indexes (`IX_FactSales_*` with `INCLUDE (transaction_qty, sales_amount)`).
+6. [05_load_data.sql](../sql/05_load_data.sql) — Atomic stored procedure `etl.usp_LoadWarehouse` performing pre-load validation, SCD Type 1 updates on `DimStore` and `DimProduct`, dynamic date calendar expansion, atomic `FactSales` reload, and `etl.LoadAudit` logging.
+7. [06_data_quality_checks.sql](../sql/06_data_quality_checks.sql) — Executes the 10 automated reconciliation gates below.
+8. [07_analytical_queries.sql](../sql/07_analytical_queries.sql) — 22 business, seasonality, Pareto, and anomaly audit queries (`Q01`–`Q22`).
 
 ### SQL Reconciliation Gates (`QC01`–`QC10`)
 
@@ -56,7 +56,7 @@ Audited inside [Coffee_Shop_Sales_Analysis.ipynb](notebooks/Coffee_Shop_Sales_An
 
 ## 4. Power BI Engineering (`Coffee_Shop_Sales_Dashboard.pbix`)
 
-The packaged deliverable [Coffee_Shop_Sales_Dashboard.pbix](powerbi/Coffee_Shop_Sales_Dashboard.pbix) implements:
+The packaged deliverable [Coffee_Shop_Sales_Dashboard.pbix](../powerbi/Coffee_Shop_Sales_Dashboard.pbix) implements:
 - **Semantic Model Hygiene:** Auto Date/Time disabled; `60` explicit DAX measures organized inside `'Key Measures'`; surrogate keys and sort helper columns hidden with `summarizeBy: none`; decimal monetary columns (`unit_price`, `sales_amount`); and zero reserved table names (`Measures`).
 - **Parameterized Power Query & Circular-Dependency-Safe Sorting:** `pServerName` and `pDatabaseName` parameters wire every import partition cleanly to SQL Server. Category sort order (`Coffee` -> `Tea` -> `Bakery` -> `Drinking Chocolate` -> `Coffee beans` -> `Branded` -> `Loose Tea` -> `Flavours` -> `Packaged Chocolate`) is powered by an upstream Power Query `Category Sales Rank` integer index on `DimProduct[product_category]`, eliminating Tabular same-table `sortByColumn` circular dependencies.
 - **Explicit Visual Sort Locks & Full-State Reset Bookmarks:** All 20 analytical charts enforce explicit sort fields and directions (`isDefaultSort: false`), backed by per-page full-state Reset bookmarks that clear both slicer selections and cross-filters/cross-highlights while staying on the active page.
@@ -66,7 +66,7 @@ The packaged deliverable [Coffee_Shop_Sales_Dashboard.pbix](powerbi/Coffee_Shop_
 
 ## 5. Forensic Data Quality Findings
 
-Full raw-file verification tables appear in [DATA_QUALITY_REPORT.md](docs/DATA_QUALITY_REPORT.md). Key findings preserved transparently rather than silently dropped:
+Full raw-file verification tables appear in [DATA_QUALITY_REPORT.md](DATA_QUALITY_REPORT.md) for the source dataset ([Coffee Shop Sales Dataset on Kaggle](https://www.kaggle.com/datasets/srisyra02/coffee-shop-sales-dataset)). Key findings preserved transparently rather than silently dropped:
 1. **Grain & Currency:** Each of the `149,116` rows represents a product line with a unique `transaction_id` (`29,260` same-store/same-second multi-item timestamp groups totaling `61,586` rows cannot be collapsed into customer baskets without an order ID). Currency is unstated in source, so monetary figures render without currency symbols.
 2. **Whitespace Normalization:** `product_id = 78` (`Scottish Cream Scone `) carried a trailing space on all `1,952` rows; trimmed cleanly during Python EDA, SQL view load (`LTRIM`/`RTRIM`), and Power BI load while preserving `80` unique SKUs.
 3. **Sequence Gaps:** `340` `transaction_id` values (`0.23%` of range `1..149,456`) are absent across `12` overnight gaps between trading days (zero mid-day interruptions and zero duplicate IDs).

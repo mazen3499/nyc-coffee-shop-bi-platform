@@ -111,18 +111,20 @@ nyc-coffee-shop-bi-platform/
 
 ## Quick Start
 
-1. **Install Python dependencies:**
+1. **Download the Raw Dataset *(optional for SQL / raw-CSV test runs)*:**
+   Raw CSV files are excluded via `.gitignore` while the cleaned Parquet snapshot ([coffee_shop_sales_clean.parquet](data/processed/coffee_shop_sales_clean.parquet)) is included in the repository. To run the SQL warehouse load or T-SQL engine parity tests locally, download [Coffee Shop Sales Dataset (Kaggle)](https://www.kaggle.com/datasets/srisyra02/coffee-shop-sales-dataset) and save `Coffee Shop Sales.csv` into `data/raw/`.
+2. **Install Python dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
-2. **Run automated tests** *(note: `validate_sql_logic.py` checks `sql/` against `data/raw/Coffee Shop Sales.csv` when present locally; `pytest` also verifies tracked `data/processed/coffee_shop_sales_clean.parquet`)*:
+3. **Run automated tests** *(note: `validate_sql_logic.py` requires `data/raw/Coffee Shop Sales.csv`; `pytest` also verifies the tracked Parquet dataset out of the box)*:
    ```bash
    python tests/validate_sql_logic.py
    pytest tests -v
    ```
-3. **Provision the SQL Server Star Schema:** Execute [sql/01_create_database.sql](sql/01_create_database.sql) through [sql/07_analytical_queries.sql](sql/07_analytical_queries.sql) in order (run [02b_bulk_insert_staging.sql](sql/02b_bulk_insert_staging.sql) in SQLCMD mode with your local CSV path).
-4. **Open the Executive Workbook:** Launch [powerbi/Coffee_Shop_Sales_Dashboard.pbix](powerbi/Coffee_Shop_Sales_Dashboard.pbix) in Power BI Desktop and update `pServerName` / `pDatabaseName` in Transform Data if re-pointing to your own SQL Server instance.
+4. **Provision the SQL Server Star Schema:** Execute [sql/01_create_database.sql](sql/01_create_database.sql) through [sql/07_analytical_queries.sql](sql/07_analytical_queries.sql) in order (run [02b_bulk_insert_staging.sql](sql/02b_bulk_insert_staging.sql) in SQLCMD mode pointing to `data/raw/Coffee Shop Sales.csv`).
+5. **Open the Executive Workbook:** Launch [powerbi/Coffee_Shop_Sales_Dashboard.pbix](powerbi/Coffee_Shop_Sales_Dashboard.pbix) in Power BI Desktop and update `pServerName` / `pDatabaseName` in Transform Data if re-pointing to your own SQL Server instance.
 
 ---
 
-Released under the [MIT License](LICENSE).
+Built by [Mazen Walid | Kaggle](https://www.kaggle.com/mazenw) · Released under the [MIT License](LICENSE).
