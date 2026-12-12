@@ -1,0 +1,23 @@
+# Power BI & temporary local caches
+*.abf
+localSettings.json
+*.zip
+
+# Secrets & environment variables
+.env
+.env.*
+
+# Heavy raw/intermediate CSVs (keep compressed Parquet snapshot)
+data/raw/*.csv
+data/processed/*.csv
+
+# Python & Jupyter artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
