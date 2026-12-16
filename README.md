@@ -20,7 +20,7 @@ An end-to-end retail analytics system turning raw point-of-sale CSV transactions
 | :--- | :--- | :--- |
 | **Total Calculated Sales** | `698,812.33` *(currency unstated)* | Identical across raw CSV (`pandas` cents), `dbo.FactSales`, and Power BI |
 | **Transactions (Product Lines)** | `149,116` | Unique `transaction_id` rows; `0` duplicates across `181` continuous days (Jan–Jun 2023) |
-| **Units Sold** | `214,470` | Cross-checked in `QC03` (`SQL`), Section 21 (`Python`), and `Key Measures` (`Power BI`) |
+| **Units Sold** | `214,470` | Cross-checked in `QC03` (`SQL`), Stage 7 (`Python`), and `Key Measures` (`Power BI`) |
 | **Dimensions & Referential Integrity** | `3` branches \| `80` SKUs \| `0` orphan FKs | Full `DimDate` (`181` days in scope), `DimTime` (`86,400` seconds), `DimStore`, `DimProduct` |
 
 ### Key Business Insights
@@ -35,7 +35,7 @@ An end-to-end retail analytics system turning raw point-of-sale CSV transactions
 
 ```mermaid
 flowchart LR
-    A["Raw POS CSV<br/>149,116 rows"] --> B["Python EDA & Audit<br/>-67.8% DataFrame RAM<br/>1.56 MB Parquet"]
+    A["Raw POS CSV<br/>149,116 rows"] --> B["Python Analytics Pipeline<br/>Stats, Holm-Bonferroni & K-Means<br/>1.56 MB Parquet Handoff"]
     B --> C["SQL Server ETL (01-07)<br/>Kimball Star Schema<br/>1 Fact + 4 Dims"]
     C --> D["10 SQL QC Gates<br/>DuckDB & pandas<br/>39/39 Checks Pass"]
     C --> E["Power BI Dashboard (.pbix)<br/>60 DAX Measures<br/>5 Analytical Pages"]
@@ -65,7 +65,7 @@ Pinpoints peak trading at `10:00` (`89K`), compares hourly traffic trajectories 
 
 ## Engineering Highlights & Forensic Data Audit
 
-- **Memory & Storage Optimization:** In [Coffee_Shop_Sales_Analysis.ipynb](notebooks/Coffee_Shop_Sales_Analysis.ipynb), string-first CSV ingestion + `int32`/categorical optimization trimmed in-memory DataFrame usage by `67.8%` (`21.82 MB -> 7.02 MB` in `pandas 3.0.5`) while keeping `float64` precision on `unit_price`, and Parquet export compressed output size by `93.8%` (`25.31 MB` CSV -> `1.56 MB` Parquet).
+- **7-Stage Python Statistical & Modeling Pipeline:** [Coffee_Shop_Sales_Analysis.ipynb](notebooks/Coffee_Shop_Sales_Analysis.ipynb) isolates Python-native work—forensic schema/quality audit, distribution/outlier diagnostics, Holm-Bonferroni hypothesis testing (`scipy`), compound daily revenue trend modeling (`+0.543%/day`, `R^2 = 0.856`), K-Means++ SKU segmentation (`k = 3`, Silhouette `0.742`), and validated Parquet export (`data/processed/coffee_shop_sales_clean.parquet`) without duplicating SQL ETL or Power BI scorecards.
 - **Forensic Audit Transparency ([DATA_QUALITY_REPORT.md](docs/DATA_QUALITY_REPORT.md)):** Caught and trimmed `1,952` trailing-space rows (`Scottish Cream Scone `), isolated `15` multi-price SKUs (`1,262` non-modal rows), logged `340` missing `transaction_id` values across `12` overnight gaps, and retained valid high-ticket outliers (`36` bulk orders `Qty >= 4` and `10` rows of `Civet Cat` beans at `360.00`).
 - **SQL & Warehouse Hardening ([sql/](sql/)):** Atomic stored procedure `etl.usp_LoadWarehouse` enforces pre-load integrity checks, SCD Type 1 updates on `DimStore` and `DimProduct`, `etl.LoadAudit` batch logging, covering nonclustered indexes on `dbo.FactSales`, and `10/10` reconciliation checks (`QC01`–`QC10`).
 - **Power BI Engineering ([ARCHITECTURE_AND_AUDIT.md](docs/ARCHITECTURE_AND_AUDIT.md)):** Parameterized Power Query (`pServerName`, `pDatabaseName`) with upstream `Category Sales Rank` sorting, `60` DAX measures in `'Key Measures'`, `NoFilter` protection on KPI cards, per-page full-state Reset bookmarks clearing both slicers and cross-filters, suppressed floating headers on legend-bearing visuals, and an interactive `Data Notes` audit reference page.
@@ -90,8 +90,8 @@ nyc-coffee-shop-bi-platform/
 │   ├── Coffee_Shop_Sales_Report.html        # Full-page Coffee Shop HTML report (collapsible code)
 │   └── DATA_QUALITY_REPORT.md               # Line-by-line raw POS forensic quality audit
 ├── notebooks/
-│   ├── coffee_theme.py                      # High-contrast editorial design & chart engine
-│   └── Coffee_Shop_Sales_Analysis.ipynb     # 65-code-cell reproducible EDA & SQL export notebook
+│   ├── coffee_theme.py                      # Editorial theme, audit helpers & statistical plot engine
+│   └── Coffee_Shop_Sales_Analysis.ipynb     # 17-code-cell statistical EDA, hypothesis testing & K-Means notebook
 ├── powerbi/
 │   └── Coffee_Shop_Sales_Dashboard.pbix     # Packaged 5-page Power BI executive workbook
 ├── sql/

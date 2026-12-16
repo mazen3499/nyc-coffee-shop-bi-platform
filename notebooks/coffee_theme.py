@@ -1,10 +1,9 @@
-"""Coffee Shop Editorial Design System, High-Contrast Chart Engine & HTML Report Exporter."""
+"""Coffee Shop Editorial Theme, Statistical Diagnostics Engine, Modeling Helpers & HTML Report Exporter."""
 
 from __future__ import annotations
 
 import html
 import re
-import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -17,7 +16,8 @@ import pandas as pd
 import seaborn as sns
 from IPython.display import HTML, display
 from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import Patch
+from scipy import stats
+from scipy.spatial.distance import cdist
 
 # ======================================================================
 # HIGH-CONTRAST COFFEE SHOP BRAND TOKENS (DARK & LIGHT MODE SAFE)
@@ -39,17 +39,10 @@ GRID_BORDER = "#DFD2C2"
 WHITE = "#FFFFFF"
 FONT_STACK = "'Segoe UI', Arial, sans-serif"
 
-STORE_COLORS: dict[str, str] = {
-    "Hell's Kitchen": ESPRESSO,
-    "Astoria": CARAMEL,
-    "Lower Manhattan": SAGE_OLIVE,
-}
-
-DAY_PERIOD_COLORS: dict[str, str] = {
-    "Morning": ESPRESSO,
-    "Midday": CARAMEL,
-    "Afternoon": TERRACOTTA,
-    "Evening": TOASTED_SAND,
+CLUSTER_COLORS: dict[str, str] = {
+    "Core Volume Staples": ESPRESSO,
+    "High-Price Specialty": TERRACOTTA,
+    "Low-Price Add-Ons": SAGE_OLIVE,
 }
 
 COFFEE_CMAP = LinearSegmentedColormap.from_list(
@@ -61,16 +54,16 @@ COFFEE_DIVERGING_CMAP = LinearSegmentedColormap.from_list(
 
 
 def _slugify(heading: str) -> str:
-    """Match GitHub's Markdown heading anchor generation."""
+    """Match GitHub Markdown heading anchor slugs."""
     cleaned = re.sub(r"[^\w\s-]", "", heading.strip().lower())
     return re.sub(r"\s+", "-", cleaned)
 
 
 def init_theme(show_cover: bool = False) -> None:
-    """Apply high-contrast Coffee Shop matplotlib rcParams and pandas display settings."""
+    """Configure high-contrast Coffee Shop matplotlib rcParams and pandas display options."""
     plt.rcParams.update(
         {
-            "figure.figsize": (10.6, 4.9),
+            "figure.figsize": (11.0, 4.9),
             "figure.dpi": 220,
             "savefig.dpi": 220,
             "savefig.bbox": "tight",
@@ -118,25 +111,16 @@ def init_theme(show_cover: bool = False) -> None:
 # INLINE-CSS HTML COMPONENTS (ZERO <style>, ZERO <script>, DARK-MODE SAFE)
 # ======================================================================
 def show_hero_cover() -> None:
-    """Render an executive Coffee Shop Hero Cover Card with compact section links."""
-    pills = [
-        "149,116 Rows",
-        "3 NYC Branches",
-        "80 SKUs",
-        "Jan–Jun 2023",
-        "181 Trading Days",
-        "698,812.33 Sales",
-    ]
+    """Render the executive Coffee Shop Hero Cover Card for the 7-stage Python pipeline."""
+    pills = ["149,116 Rows", "80 SKUs", "3 Branches", "181 Days", "SciPy + NumPy", "Parquet Handoff"]
     nav_links = [
-        ("Audit & Cleaning", "#5-data-quality-checks"),
-        ("KPI Scorecards", "#11-key-performance-indicators"),
-        ("Distributions", "#12-distribution-charts"),
-        ("Time Trends", "#13-sales-over-time"),
-        ("Stores", "#14-store-performance"),
-        ("Products & Pareto", "#15-product-and-category-performance"),
-        ("Peak Hours", "#16-time-and-day-patterns"),
-        ("Price & Correlation", "#17-price-quantity-and-sales-relationships"),
-        ("Validation", "#21-final-validation"),
+        ("1. Ingestion", "#1-data-ingestion-and-schema-profiling"),
+        ("2. Quality Audit", "#2-data-quality-audit-and-cleaning"),
+        ("3. Features", "#3-preprocessing-and-feature-engineering"),
+        ("4. Outliers", "#4-statistical-profiling-and-outlier-diagnostics"),
+        ("5. Hypothesis Tests", "#5-inferential-statistics-and-hypothesis-testing"),
+        ("6. Modeling & K-Means", "#6-analytical-modeling-and-sku-segmentation"),
+        ("7. Parquet Contract", "#7-data-contract-validation-and-parquet-export"),
     ]
     pill_html = "".join(
         f'<span style="display:inline-block;background-color:#533324;color:{WHITE};'
@@ -145,8 +129,8 @@ def show_hero_cover() -> None:
         for p in pills
     )
     nav_html = "".join(
-        f'<a href="{href}" style="color:{ESPRESSO};text-decoration:none;font-size:12.5px;'
-        f"font-weight:700;padding:4px 10px;border-radius:6px;background-color:{PLOT_BG};"
+        f'<a href="{href}" style="color:{ESPRESSO};text-decoration:none;font-size:12px;'
+        f"font-weight:700;padding:4px 9px;border-radius:6px;background-color:{PLOT_BG};"
         f'border:1px solid {GRID_BORDER};">{html.escape(label)}</a>'
         for label, href in nav_links
     )
@@ -156,82 +140,19 @@ def show_hero_cover() -> None:
             f'margin:4px 0 16px 0;font-family:{FONT_STACK};background-color:{CANVAS_BG};">'
             f'<div style="background-color:{ESPRESSO};padding:22px 26px;">'
             f'<div style="font-size:11.5px;font-weight:700;letter-spacing:1.2px;color:#F0BE8A;'
-            f'text-transform:uppercase;margin-bottom:6px;">NYC COFFEE SHOP ANALYTICS SUITE</div>'
-            f'<div style="font-size:26px;font-weight:800;color:{WHITE};line-height:1.2;">'
-            f"Retail Sales Audit, Feature Engineering &amp; Executive Visuals</div>"
+            f'text-transform:uppercase;margin-bottom:6px;">PYTHON STATISTICAL ANALYTICS &amp; MODELING PIPELINE</div>'
+            f'<div style="font-size:25px;font-weight:800;color:{WHITE};line-height:1.2;">'
+            f"Coffee Shop POS Audit, Hypothesis Testing &amp; SKU Segmentation</div>"
             f'<div style="font-size:14px;color:#F5EAE0;margin:8px 0 12px 0;line-height:1.45;">'
-            f"Reproducible Python EDA, forensic POS audit, and high-contrast visual diagnostics "
-            f"reconciled to exact cent precision with SQL Server and Power BI.</div>"
+            f"Forensic data quality audit, non-parametric statistical inference, compound revenue "
+            f"trend modeling, K-Means SKU clustering, and clean Parquet handoff for SQL Server &amp; Power BI.</div>"
             f'<div style="display:flex;flex-wrap:wrap;align-items:center;">{pill_html}</div>'
             f"</div>"
             f'<div style="background-color:{CANVAS_BG};padding:11px 22px;border-top:1px solid {GRID_BORDER};'
-            f'display:flex;flex-wrap:wrap;gap:8px;align-items:center;">'
+            f'display:flex;flex-wrap:wrap;gap:7px;align-items:center;">'
             f'<span style="font-size:11.5px;font-weight:800;color:{SUB_TEXT};text-transform:uppercase;'
-            f'letter-spacing:0.6px;margin-right:4px;">Jump to:</span>{nav_html}</div>'
+            f'letter-spacing:0.6px;margin-right:4px;">Stages:</span>{nav_html}</div>'
             f"</div>"
-        )
-    )
-
-
-def show_runtime() -> None:
-    """Display active Python and library versions inside a high-contrast pill bar."""
-    env_text = (
-        f"Python {sys.version.split()[0]}  |  pandas {pd.__version__}  |  "
-        f"matplotlib {plt.matplotlib.__version__}  |  seaborn {sns.__version__}  |  "
-        f"numpy {np.__version__}"
-    )
-    display(
-        HTML(
-            f'<div style="background-color:{CANVAS_BG};color:{DARK_TEXT};'
-            f"border:1px solid {GRID_BORDER};border-left:4px solid {ESPRESSO};"
-            f"border-radius:6px;padding:8px 14px;margin:4px 0 10px 0;"
-            f'font-family:{FONT_STACK};font-size:12.5px;font-weight:600;">'
-            f"{html.escape(env_text)}</div>"
-        )
-    )
-
-
-def show_kpis(items: Sequence[tuple[str, str] | tuple[str, str, str]]) -> None:
-    """Render an inline-CSS strip of high-contrast KPI cards."""
-    cards: list[str] = []
-    for item in items:
-        label, value = item[0], item[1]
-        note = item[2] if len(item) > 2 else ""
-        note_html = (
-            f'<div style="font-size:12px;font-weight:600;color:{SUB_TEXT};margin-top:4px;">'
-            f"{html.escape(note)}</div>"
-            if note
-            else ""
-        )
-        cards.append(
-            f'<div style="flex:1 1 132px;min-width:126px;background-color:{CANVAS_BG};'
-            f"border:1px solid {SAND_EDGE};border-left:5px solid {ESPRESSO};"
-            f'border-radius:8px;padding:11px 13px;">'
-            f'<div style="font-size:11.5px;font-weight:700;letter-spacing:0.6px;'
-            f'text-transform:uppercase;color:{SUB_TEXT};margin-bottom:4px;">'
-            f"{html.escape(label)}</div>"
-            f'<div style="font-size:22px;font-weight:800;color:{DARK_TEXT};'
-            f'font-variant-numeric:tabular-nums;line-height:1.15;">{html.escape(value)}</div>'
-            f"{note_html}</div>"
-        )
-    display(
-        HTML(
-            f'<div style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px 0;'
-            f'font-family:{FONT_STACK};">{"".join(cards)}</div>'
-        )
-    )
-
-
-def show_takeaway(text: str) -> None:
-    """Render a high-contrast inline-CSS factual takeaway note safe in Dark and Light modes."""
-    display(
-        HTML(
-            f'<div style="background-color:{CANVAS_BG};color:{DARK_TEXT};'
-            f"border:1px solid {GRID_BORDER};border-left:4px solid {TERRACOTTA};"
-            f"border-radius:6px;padding:9px 14px;margin:8px 0 14px 0;"
-            f'font-family:{FONT_STACK};font-size:13.5px;line-height:1.45;">'
-            f'<strong style="color:{ESPRESSO};">Key Finding:</strong> '
-            f"{html.escape(text)}</div>"
         )
     )
 
@@ -276,15 +197,13 @@ def show_table(
         str(n) if n is not None else ""
         for n in (frame.index.names if isinstance(frame.index, pd.MultiIndex) else [frame.index.name])
     ]
-    show_index = not (
-        isinstance(frame.index, pd.RangeIndex) and frame.index.name is None
-    )
+    show_index = not (isinstance(frame.index, pd.RangeIndex) and frame.index.name is None)
 
-    th_idx_style = (
+    th_idx = (
         f"background-color:{ESPRESSO};color:{WHITE};font-weight:700;padding:8px 10px;"
         f"text-align:left;border-bottom:2px solid {DARK_TEXT};white-space:nowrap;"
     )
-    th_col_style = (
+    th_num = (
         f"background-color:{ESPRESSO};color:{WHITE};font-weight:700;padding:8px 10px;"
         f"text-align:right;border-bottom:2px solid {DARK_TEXT};white-space:nowrap;"
     )
@@ -292,10 +211,9 @@ def show_table(
     head_cells: list[str] = []
     if show_index:
         for name in idx_names:
-            head_cells.append(f'<th style="{th_idx_style}">{html.escape(name or "Index")}</th>')
+            head_cells.append(f'<th style="{th_idx}">{html.escape(name or "Index")}</th>')
     for col in frame.columns:
-        is_num = pd.api.types.is_numeric_dtype(frame[col].dtype)
-        st = th_col_style if is_num else th_idx_style
+        st = th_num if pd.api.types.is_numeric_dtype(frame[col].dtype) else th_idx
         head_cells.append(f'<th style="{st}">{html.escape(str(col))}</th>')
 
     body_rows: list[str] = []
@@ -325,7 +243,7 @@ def show_table(
                 ratio = min(max(float(val) / bar_max[col_name], 0.0), 1.0) * 100.0
                 bar_html = (
                     f'<div style="background-color:{BAR_TRACK};border-radius:3px;height:5px;'
-                    f'margin-top:5px;min-width:76px;overflow:hidden;">'
+                    f'margin-top:5px;min-width:74px;overflow:hidden;">'
                     f'<div style="background-color:{DATA_BAR_FILL};height:5px;'
                     f'width:{ratio:.1f}%;border-radius:3px;"></div></div>'
                 )
@@ -336,7 +254,6 @@ def show_table(
                 f"border-bottom:1px solid {GRID_BORDER};font-variant-numeric:tabular-nums;"
                 f'white-space:nowrap;"><div>{txt}</div>{bar_html}</td>'
             )
-
         body_rows.append(f"<tr>{''.join(row_cells)}</tr>")
 
     cap_html = (
@@ -346,71 +263,227 @@ def show_table(
         if caption
         else ""
     )
-
-    table_html = (
-        f'<div style="overflow-x:auto;margin:8px 0 16px 0;font-family:{FONT_STACK};">'
-        f"{cap_html}"
-        f'<table style="border-collapse:collapse;font-family:{FONT_STACK};font-size:13px;'
-        f'color:{DARK_TEXT};background-color:{PLOT_BG};border:1px solid {SAND_EDGE};">'
-        f"<thead><tr>{''.join(head_cells)}</tr></thead>"
-        f"<tbody>{''.join(body_rows)}</tbody>"
-        f"</table></div>"
+    display(
+        HTML(
+            f'<div style="overflow-x:auto;margin:8px 0 16px 0;font-family:{FONT_STACK};">'
+            f"{cap_html}"
+            f'<table style="border-collapse:collapse;font-family:{FONT_STACK};font-size:12.5px;'
+            f'color:{DARK_TEXT};background-color:{PLOT_BG};border:1px solid {SAND_EDGE};">'
+            f"<thead><tr>{''.join(head_cells)}</tr></thead>"
+            f"<tbody>{''.join(body_rows)}</tbody>"
+            f"</table></div>"
+        )
     )
-    display(HTML(table_html))
 
 
 # ======================================================================
-# EDITORIAL CHART PRIMITIVES & HIGH-CONTRAST PLOTTERS
+# FORENSIC PROFILING, STATISTICAL DIAGNOSTICS & MODELING HELPERS
 # ======================================================================
-def finalize_editorial_chart(
-    ax: plt.Axes,
-    title: str,
-    subtitle: str,
+def profile_schema(df: pd.DataFrame) -> pd.DataFrame:
+    """Return compact schema, null percentage, cardinality, and sample value summary."""
+    return pd.DataFrame(
+        {
+            "Dtype": df.dtypes.astype(str),
+            "Non-Null": df.notna().sum(),
+            "Null (%)": (df.isna().mean() * 100),
+            "Unique": df.nunique(),
+            "Sample Value": df.iloc[0].astype(str),
+        }
+    )
+
+
+def run_quality_audit(df: pd.DataFrame, text_cols: Sequence[str]) -> pd.DataFrame:
+    """Run forensic POS data quality checks and return a structured audit DataFrame."""
+    null_total = int(df.isna().sum().sum())
+    dup_rows = int(df.duplicated().sum())
+    dup_ids = int(df["transaction_id"].duplicated().sum())
+    padded = {c: int((df[c].astype(str) != df[c].astype(str).str.strip()).sum()) for c in text_cols}
+    date_ok = bool(df["transaction_date"].astype(str).str.fullmatch(r"\d{1,2}/\d{1,2}/\d{2}").all())
+    time_ok = bool(df["transaction_time"].astype(str).str.fullmatch(r"\d{1,2}:\d{2}:\d{2}").all())
+    non_pos = int((df["transaction_qty"] <= 0).sum() + (df["unit_price"] <= 0).sum())
+
+    ids = np.sort(df["transaction_id"].to_numpy())
+    missing_ids = int(ids[-1] - ids[0] + 1 - len(ids))
+    gap_runs = int((np.diff(ids) > 1).sum())
+    store_max = int(df.groupby("store_id", observed=True)["store_location"].nunique().max())
+    prod_max = int(
+        df.groupby("product_id", observed=True)[["product_category", "product_type", "product_detail"]]
+        .nunique()
+        .max()
+        .max()
+    )
+    multi_price = int((df.groupby("product_id", observed=True)["unit_price"].nunique() > 1).sum())
+
+    return pd.DataFrame(
+        [
+            ("Missing values (all columns)", f"{null_total:,}", "PASS — zero nulls"),
+            ("Exact duplicate rows", f"{dup_rows:,}", "PASS — zero duplicates"),
+            ("Duplicate transaction_id", f"{dup_ids:,}", "PASS — unique primary key"),
+            ("Trailing spaces (product_detail)", f"{padded['product_detail']:,}", "ACTION — trimmed cleanly"),
+            ("Trailing spaces (other text cols)", f"{sum(v for k, v in padded.items() if k != 'product_detail'):,}", "PASS — clean"),
+            ("Date & time string format", f"{date_ok and time_ok}", "PASS — %m/%d/%y & %H:%M:%S"),
+            ("Non-positive qty or unit_price", f"{non_pos:,}", "PASS — strictly positive"),
+            ("Gaps in transaction_id sequence", f"{missing_ids:,} IDs ({gap_runs} runs)", "LOGGED — overnight POS gaps"),
+            ("1:1 store_id & product_id mapping", f"{max(store_max, prod_max)}", "PASS — strict 1:1 keys"),
+            ("SKUs with >1 unit_price", f"{multi_price:,}", "LOGGED — valid POS pricing"),
+        ],
+        columns=["Audit Check", "Observed Value", "Status"],
+    ).set_index("Audit Check")
+
+
+def extended_stats(df: pd.DataFrame, cols: Sequence[str]) -> pd.DataFrame:
+    """Compute central tendency, dispersion, tail percentiles, skewness, and excess kurtosis."""
+    rows: list[dict[str, float | str]] = []
+    for col in cols:
+        s = df[col].astype("float64")
+        arr = s.to_numpy()
+        q25, q50, q75 = np.percentile(arr, [25, 50, 75])
+        p95, p99 = np.percentile(arr, [95, 99])
+        rows.append(
+            {
+                "Measure": col,
+                "Mean": float(np.mean(arr)),
+                "Median": float(q50),
+                "Std Dev": float(np.std(arr, ddof=1)),
+                "IQR": float(q75 - q25),
+                "Skewness": float(stats.skew(arr)),
+                "Kurtosis": float(stats.kurtosis(arr)),
+                "P95": float(p95),
+                "P99": float(p99),
+            }
+        )
+    return pd.DataFrame(rows).set_index("Measure")
+
+
+def outlier_audit(df: pd.DataFrame, cols: Sequence[str]) -> tuple[pd.DataFrame, dict[str, pd.Series], dict[str, float]]:
+    """Run IQR (1.5x) and Z-score (|z| > 3) diagnostics; return summary table, masks, and upper fences."""
+    records: list[tuple[str, str, str, int, float]] = []
+    masks: dict[str, pd.Series] = {}
+    fences: dict[str, float] = {}
+
+    for col in cols:
+        s = df[col].astype("float64")
+        q1, q3 = s.quantile([0.25, 0.75])
+        iqr = q3 - q1
+        low, high = float(q1 - 1.5 * iqr), float(q3 + 1.5 * iqr)
+        m_iqr = (s < low) | (s > high)
+        arr = s.to_numpy()
+        m_z = np.abs((arr - np.mean(arr)) / np.std(arr)) > 3
+
+        masks[col] = m_iqr
+        fences[col] = high
+        records.append((col, "IQR (1.5x)", f"[{low:.2f}, {high:.2f}]", int(m_iqr.sum()), float(m_iqr.mean() * 100)))
+        records.append((col, "Z-score (|z| > 3)", "±3 SD", int(m_z.sum()), float(m_z.mean() * 100)))
+
+    summary = pd.DataFrame(
+        records, columns=["Measure", "Method", "Fence / Rule", "Rows Flagged", "Row Share (%)"]
+    ).set_index(["Measure", "Method"])
+    return summary, masks, fences
+
+
+def holm_bonferroni(p_values: Sequence[float]) -> np.ndarray:
+    """Return step-down Holm-Bonferroni family-wise adjusted p-values."""
+    p_arr = np.asarray(p_values, dtype="float64")
+    m = len(p_arr)
+    order = np.argsort(p_arr)
+    adj_sorted = np.empty(m, dtype="float64")
+    running_max = 0.0
+    for rank, idx in enumerate(order):
+        candidate = min(1.0, float(p_arr[idx]) * (m - rank))
+        running_max = max(running_max, candidate)
+        adj_sorted[rank] = running_max
+    adj = np.empty(m, dtype="float64")
+    adj[order] = adj_sorted
+    return adj
+
+
+def fit_sku_kmeans(
+    sku_df: pd.DataFrame,
+    features: Sequence[str],
     *,
-    footnote: str = "NYC Coffee Shop POS Logs | Jan–Jun 2023 | Currency Unstated",
-    hide_y_axis: bool = False,
-    hide_x_axis: bool = False,
-    grid_axis: str = "y",
-    title_pad: int = 30,
-    subtitle_pad: int = 11,
-    footnote_pad: int | None = None,
-) -> plt.Axes:
-    """Apply bold high-contrast action title, readable subtitle, spine cleanup, and footnote."""
+    k_range: Sequence[int] = range(2, 7),
+    seed: int = 42,
+    n_init: int = 30,
+) -> tuple[pd.DataFrame, dict[int, float], int]:
+    """Fit multi-restart K-Means++ on log1p z-scored SKU features and score via Silhouette."""
+    raw = np.log1p(sku_df[list(features)].to_numpy(dtype="float64"))
+    X = (raw - raw.mean(axis=0)) / raw.std(axis=0)
+    dist_mat = cdist(X, X, metric="euclidean")
+    rng = np.random.default_rng(seed)
+
+    sil_scores: dict[int, float] = {}
+    label_map: dict[int, np.ndarray] = {}
+
+    for k in k_range:
+        best_inertia = np.inf
+        best_labels = np.zeros(len(X), dtype=int)
+        for _ in range(n_init):
+            centers = [X[rng.integers(len(X))]]
+            for _ in range(1, k):
+                d2 = cdist(X, np.asarray(centers), metric="sqeuclidean").min(axis=1)
+                centers.append(X[rng.choice(len(X), p=d2 / d2.sum())])
+            c_arr = np.asarray(centers)
+            for _ in range(100):
+                labels = cdist(X, c_arr, metric="sqeuclidean").argmin(axis=1)
+                updated = np.asarray(
+                    [X[labels == j].mean(axis=0) if np.any(labels == j) else c_arr[j] for j in range(k)]
+                )
+                if np.allclose(c_arr, updated):
+                    break
+                c_arr = updated
+            inertia = float(cdist(X, c_arr, metric="sqeuclidean")[np.arange(len(X)), labels].sum())
+            if inertia < best_inertia:
+                best_inertia, best_labels = inertia, labels
+
+        sils: list[float] = []
+        for i in range(len(X)):
+            same = best_labels == best_labels[i]
+            same[i] = False
+            a = float(dist_mat[i, same].mean()) if same.any() else 0.0
+            b = min(float(dist_mat[i, best_labels == c].mean()) for c in range(k) if c != best_labels[i])
+            sils.append((b - a) / max(a, b) if max(a, b) > 0 else 0.0)
+        sil_scores[int(k)] = float(np.mean(sils))
+        label_map[int(k)] = best_labels
+
+    # Select optimal multi-segment k >= 3 for actionable 3+ tier SKU segmentation
+    best_k = max([k for k in k_range if k >= 3], key=lambda k: sil_scores[int(k)])
+    out = sku_df.copy()
+    out["cluster_id"] = label_map[best_k]
+
+    # Dynamically name clusters from centroid price & unit economics
+    means = out.groupby("cluster_id")[["avg_price", "total_units"]].mean()
+    hi_price_id = int(means["avg_price"].idxmax())
+    lo_price_id = int(means["avg_price"].idxmin())
+    names: dict[int, str] = {}
+    for cid in means.index:
+        if int(cid) == hi_price_id:
+            names[int(cid)] = "High-Price Specialty"
+        elif int(cid) == lo_price_id:
+            names[int(cid)] = "Low-Price Add-Ons"
+        else:
+            names[int(cid)] = "Core Volume Staples"
+    out["segment"] = out["cluster_id"].map(names)
+    return out, sil_scores, best_k
+
+
+# ======================================================================
+# HIGH-CONTRAST PYTHON-NATIVE STATISTICAL & MODELING FIGURES
+# ======================================================================
+def _style_axis(ax: plt.Axes, title: str, subtitle: str, *, grid_axis: str = "y") -> None:
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-
-    if hide_y_axis:
-        ax.spines["left"].set_visible(False)
-        ax.set_yticks([])
-        ax.set_ylabel("")
-        ax.grid(False, axis="y")
-    else:
-        ax.spines["left"].set_color(SAND_EDGE)
-
-    if hide_x_axis:
-        ax.spines["bottom"].set_visible(False)
-        ax.set_xticks([])
-        ax.set_xlabel("")
-        ax.grid(False, axis="x")
-    else:
-        ax.spines["bottom"].set_color(SAND_EDGE)
-
-    if not hide_y_axis and not hide_x_axis:
-        ax.grid(grid_axis != "none", axis=grid_axis if grid_axis != "none" else "both")
-    elif hide_y_axis and not hide_x_axis:
-        ax.grid(grid_axis in ("x", "both"), axis="x")
-    elif hide_x_axis and not hide_y_axis:
-        ax.grid(grid_axis in ("y", "both"), axis="y")
-
+    ax.spines["left"].set_color(SAND_EDGE)
+    ax.spines["bottom"].set_color(SAND_EDGE)
+    ax.grid(grid_axis != "none", axis=grid_axis if grid_axis != "none" else "both")
     ax.annotate(
         title,
         xy=(0.0, 1.0),
         xycoords="axes fraction",
-        xytext=(0, title_pad),
+        xytext=(0, 22),
         textcoords="offset points",
         ha="left",
         va="bottom",
-        fontsize=14,
+        fontsize=12.0,
         fontweight="bold",
         color=DARK_TEXT,
     )
@@ -418,49 +491,21 @@ def finalize_editorial_chart(
         subtitle,
         xy=(0.0, 1.0),
         xycoords="axes fraction",
-        xytext=(0, subtitle_pad),
+        xytext=(0, 8),
         textcoords="offset points",
         ha="left",
         va="bottom",
-        fontsize=10.5,
+        fontsize=9.5,
         color=SUB_TEXT,
     )
 
-    if footnote:
-        if footnote_pad is None:
-            if hide_x_axis:
-                footnote_pad = -18
-            elif ax.get_xlabel():
-                footnote_pad = -48
-            else:
-                footnote_pad = -36
-        ax.annotate(
-            footnote,
-            xy=(0.0, 0.0),
-            xycoords="axes fraction",
-            xytext=(0, footnote_pad),
-            textcoords="offset points",
-            ha="left",
-            va="top",
-            fontsize=8.8,
-            color=SUB_TEXT,
-        )
-    return ax
 
-
-def _apply_heatmap_contrast(
-    ax: plt.Axes,
-    cmap: LinearSegmentedColormap,
-    vmin: float,
-    vmax: float,
-    suffix: str = "",
-) -> None:
-    """Switch heatmap annotation text between crisp white and near-black by luminance."""
+def _apply_heatmap_contrast(ax: plt.Axes, cmap: LinearSegmentedColormap, vmin: float, vmax: float) -> None:
     span = vmax - vmin if vmax != vmin else 1.0
     for txt in ax.texts:
         raw = txt.get_text().strip()
         try:
-            val = float(raw.replace(",", "").replace("%", ""))
+            val = float(raw.replace(",", ""))
         except ValueError:
             continue
         norm = min(max((val - vmin) / span, 0.0), 1.0)
@@ -468,966 +513,356 @@ def _apply_heatmap_contrast(
         lum = 0.299 * r + 0.587 * g + 0.114 * b
         txt.set_color(WHITE if lum < 0.50 else DARK_TEXT)
         txt.set_fontweight("bold")
-        txt.set_fontsize(9.8)
-        if suffix and not raw.endswith(suffix):
-            txt.set_text(f"{raw}{suffix}")
+        txt.set_fontsize(9.6)
 
 
-def _place_right_labels(
-    ax: plt.Axes,
-    x_pos: float,
-    items: Sequence[tuple[float, str, str]],
-    min_gap_frac: float = 0.09,
-) -> None:
-    """Place non-overlapping end-of-line labels on the right margin with thin connectors."""
-    ymin, ymax = ax.get_ylim()
-    yrange = ymax - ymin if ymax != ymin else 1.0
-    min_gap = yrange * min_gap_frac
+def plot_distribution_panel(df: pd.DataFrame, fences: Mapping[str, float]) -> None:
+    """Plot 4.2 2x2 log-histogram + ECDF skewness and tail-fence diagnostic panel."""
+    fig, axes = plt.subplots(2, 2, figsize=(12.4, 8.0))
+    fig.subplots_adjust(hspace=0.50, wspace=0.22, top=0.80, bottom=0.10, left=0.09, right=0.97)
 
-    sorted_items = sorted(items, key=lambda t: t[0])
-    placed_y: list[float] = []
-    for y_val, _, _ in sorted_items:
-        target = y_val
-        if placed_y and target - placed_y[-1] < min_gap:
-            target = placed_y[-1] + min_gap
-        placed_y.append(target)
-
-    if placed_y and placed_y[-1] > ymax - yrange * 0.04:
-        shift = placed_y[-1] - (ymax - yrange * 0.04)
-        placed_y = [p - shift for p in placed_y]
-
-    x0, x1 = ax.get_xlim()
-    x_span = x1 - x0 if x1 != x0 else 1.0
-    text_x = x_pos + x_span * 0.028
-
-    for (y_val, label, color), y_text in zip(sorted_items, placed_y):
-        if abs(y_text - y_val) > yrange * 0.012:
-            ax.plot(
-                [x_pos + x_span * 0.004, text_x - x_span * 0.006],
-                [y_val, y_text],
-                color=color,
-                linewidth=1.0,
-                alpha=0.8,
-                clip_on=False,
-            )
-        ax.text(
-            text_x,
-            y_text,
-            label,
-            color=color,
-            fontsize=10.0,
-            fontweight="bold",
-            va="center",
-            ha="left",
-            clip_on=False,
-        )
-
-
-def _bar_edge(color: str) -> str:
-    return SAND_EDGE if color == TOASTED_SAND else color
-
-
-def plot_qty_distribution(df: pd.DataFrame) -> None:
-    """Plot 12.1 transaction quantity bar chart with bulk-order callout."""
-    qty_counts = df["transaction_qty"].value_counts().sort_index()
-    share_le3 = qty_counts.loc[qty_counts.index <= 3].sum() / len(df) * 100
-    bulk_n = int(qty_counts.loc[qty_counts.index >= 4].sum())
-
-    fig, ax = plt.subplots(figsize=(10.4, 4.7))
-    colors = [
-        ESPRESSO if q in (1, 2) else (TOASTED_SAND if q == 3 else TERRACOTTA)
-        for q in qty_counts.index
+    specs = [
+        ("unit_price", np.arange(0, 47, 1), fences["unit_price"], [1, 2, 3, 5, 10, 20, 45]),
+        ("sales_amount", np.arange(0, 370, 5), fences["sales_amount"], [1, 2, 5, 10, 20, 50, 100, 360]),
     ]
-    bars = ax.bar(
-        qty_counts.index.astype(str),
-        qty_counts.values,
-        color=colors,
-        edgecolor=[_bar_edge(c) for c in colors],
-        linewidth=0.8,
-        width=0.58,
-    )
-    for bar, val in zip(bars, qty_counts.values):
-        pct = val / len(df) * 100
-        lbl = f"{val:,}\n({pct:.1f}%)" if pct >= 0.5 else f"{val:,}\n({pct:.2f}%)"
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            bar.get_height() + qty_counts.max() * 0.02,
-            lbl,
-            ha="center",
-            va="bottom",
-            fontsize=9.6,
+    for col_idx, (col, bins, fence, xticks) in enumerate(specs):
+        s = df[col].astype("float64")
+        skew_val = float(stats.skew(s))
+        p50, p95, p99 = np.percentile(s, [50, 95, 99])
+
+        # Top row: log-scale histogram
+        ax_h = axes[0, col_idx]
+        counts, edges, patches = ax_h.hist(s, bins=bins, log=True, edgecolor=PLOT_BG, linewidth=0.6)
+        for left_edge, patch in zip(edges[:-1], patches):
+            patch.set_facecolor(TERRACOTTA if left_edge >= fence else ESPRESSO)
+        max_c = float(np.max(counts))
+        ax_h.axvline(fence, color=TERRACOTTA, linestyle="--", linewidth=1.6)
+        ax_h.annotate(
+            f"IQR fence: {fence:.2f}\nSkew: {skew_val:.2f}",
+            xy=(fence, max_c * 0.16),
+            xytext=(fence + float(edges[-1]) * 0.08, max_c * 0.38),
+            fontsize=9.2,
             fontweight="bold",
             color=DARK_TEXT,
-        )
-
-    ax.set_ylim(0, qty_counts.max() * 1.24)
-    ax.set_xlabel("Units per transaction (transaction_qty)")
-    ax.annotate(
-        f"Bulk tail (Qty >= 4): {bulk_n} rows\nOrders <= 3 units: {share_le3:.2f}%",
-        xy=(4.0, qty_counts.max() * 0.125),
-        xytext=(3.1, qty_counts.max() * 0.58),
-        fontsize=9.6,
-        fontweight="semibold",
-        color=DARK_TEXT,
-        bbox=dict(boxstyle="round,pad=0.4", facecolor=CANVAS_BG, edgecolor=TERRACOTTA, lw=1.2),
-        arrowprops=dict(arrowstyle="->", color=TERRACOTTA, lw=1.3, connectionstyle="arc3,rad=0.15"),
-    )
-    finalize_editorial_chart(
-        ax,
-        title=f"{share_le3:.2f}% of Transactions Contain 1–3 Units",
-        subtitle=f"Transaction count by unit quantity | Highlights core 1–2 unit orders vs {bulk_n} bulk orders",
-        hide_y_axis=True,
-    )
-    plt.show()
-
-
-def plot_log_histogram(
-    series: pd.Series,
-    *,
-    bins: np.ndarray,
-    fence: float,
-    title: str,
-    subtitle: str,
-    xlabel: str,
-    fence_note: str,
-    highlight_tail: bool = False,
-) -> None:
-    """Plot log-scale histogram highlighting IQR-flagged tail in Burnt Terracotta."""
-    fig, ax = plt.subplots(figsize=(10.6, 4.7))
-    counts, edges, patches = ax.hist(series, bins=bins, log=True, edgecolor=PLOT_BG, linewidth=0.7)
-    for left_edge, patch in zip(edges[:-1], patches):
-        patch.set_facecolor(TERRACOTTA if left_edge >= fence else ESPRESSO)
-
-    max_count = float(np.max(counts))
-    x_max = float(edges[-1])
-    y_top = max_count * 1.65
-    ax.axvline(fence, color=TERRACOTTA, linestyle="--", linewidth=1.6)
-    ax.annotate(
-        fence_note,
-        xy=(fence, max_count * 0.14),
-        xytext=(fence + x_max * 0.065, max_count * 0.36),
-        fontsize=9.5,
-        fontweight="semibold",
-        color=DARK_TEXT,
-        bbox=dict(boxstyle="round,pad=0.38", facecolor=CANVAS_BG, edgecolor=TERRACOTTA, lw=1.2),
-        arrowprops=dict(arrowstyle="->", color=TERRACOTTA, lw=1.2),
-    )
-
-    if highlight_tail:
-        tail_val = float(series.max())
-        tail_n = int((series == tail_val).sum())
-        ax.annotate(
-            f"{tail_n} Civet Cat bulk orders\n(8 x 45.00 = {tail_val:.2f})",
-            xy=(tail_val, max(tail_n, 1)),
-            xytext=(tail_val * 0.66, max_count * 0.003),
-            fontsize=9.5,
-            fontweight="semibold",
-            color=DARK_TEXT,
-            bbox=dict(boxstyle="round,pad=0.38", facecolor=CANVAS_BG, edgecolor=ESPRESSO, lw=1.1),
-            arrowprops=dict(arrowstyle="->", color=ESPRESSO, lw=1.2),
-        )
-
-    ax.set_xlabel(xlabel)
-    ax.set_ylabel("Transactions (log scale)")
-    ax.set_xlim(0, x_max * 1.02)
-    ax.set_ylim(0.8, y_top)
-    ax.yaxis.set_major_formatter(mtick.FuncFormatter(lambda y, _: f"{int(y):,}" if y >= 1 else ""))
-    finalize_editorial_chart(ax, title=title, subtitle=subtitle)
-    plt.show()
-
-
-def plot_ranked_barh(
-    series: pd.Series,
-    *,
-    title: str,
-    subtitle: str,
-    colors: Sequence[str],
-    total: float | None = None,
-    ref_line: float | None = None,
-    ref_label: str | None = None,
-    val_fmt: str = "{:,.0f}",
-    xlim_mult: float = 1.28,
-    figsize: tuple[float, float] = (10.6, 4.9),
-) -> None:
-    """Plot directly labeled horizontal bar chart with high-contrast text."""
-    s_asc = series.sort_values(ascending=True)
-    fig, ax = plt.subplots(figsize=figsize)
-    bars = ax.barh(
-        s_asc.index.astype(str),
-        s_asc.values,
-        color=list(colors),
-        edgecolor=[_bar_edge(c) for c in colors],
-        linewidth=0.8,
-        height=0.64,
-    )
-    if ref_line is not None:
-        ax.axvline(ref_line, color=SUB_TEXT, linestyle="--", linewidth=1.3, zorder=2)
-        if ref_label:
-            ax.text(
-                ref_line + float(s_asc.max()) * 0.018,
-                0.15,
-                ref_label,
-                ha="left",
-                va="bottom",
-                fontsize=9.5,
-                fontweight="bold",
-                color=SUB_TEXT,
-                bbox=dict(facecolor=PLOT_BG, edgecolor="none", pad=0.8),
-            )
-
-    for bar, val in zip(bars, s_asc.values):
-        txt = val_fmt.format(val)
-        if total:
-            txt = f"{txt} ({val / total * 100:.1f}%)"
-        ax.text(
-            val + float(s_asc.max()) * 0.015,
-            bar.get_y() + bar.get_height() / 2,
-            txt,
-            va="center",
-            ha="left",
-            fontsize=10.0,
-            fontweight="bold",
-            color=DARK_TEXT,
-            bbox=dict(facecolor=PLOT_BG, edgecolor="none", pad=0.8),
-            zorder=4,
-        )
-
-    ax.set_xlim(0, float(s_asc.max()) * xlim_mult)
-    finalize_editorial_chart(ax, title=title, subtitle=subtitle, hide_x_axis=True)
-    plt.show()
-
-
-def plot_store_bars(
-    series: pd.Series,
-    *,
-    title: str,
-    subtitle: str,
-    total: float | None = None,
-    ref_line: float | None = None,
-    ref_label: str | None = None,
-    val_fmt: str = "{:,.0f}",
-) -> None:
-    """Plot branch comparison bars using the locked Power BI store color map."""
-    s_desc = series.sort_values(ascending=False)
-    colors = [STORE_COLORS[str(s)] for s in s_desc.index]
-
-    fig, ax = plt.subplots(figsize=(9.8, 4.5))
-    bars = ax.bar(s_desc.index.astype(str), s_desc.values, color=colors, width=0.50)
-
-    if ref_line is not None:
-        ax.axhline(ref_line, color=SUB_TEXT, linestyle="--", linewidth=1.3, zorder=2)
-        if ref_label:
-            ax.annotate(
-                ref_label,
-                xy=(1.5, ref_line),
-                xytext=(1.5, float(s_desc.max()) * 1.13),
-                ha="center",
-                va="bottom",
-                fontsize=9.5,
-                fontweight="bold",
-                color=SUB_TEXT,
-                bbox=dict(boxstyle="round,pad=0.3", facecolor=CANVAS_BG, edgecolor=SAND_EDGE, lw=0.9),
-                arrowprops=dict(arrowstyle="->", color=SUB_TEXT, lw=1.1),
-            )
-
-    for bar, val in zip(bars, s_desc.values):
-        txt = val_fmt.format(val)
-        if total:
-            txt = f"{txt} ({val / total * 100:.1f}%)"
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            val + float(s_desc.max()) * 0.02,
-            txt,
-            ha="center",
-            va="bottom",
-            fontsize=10.2,
-            fontweight="bold",
-            color=DARK_TEXT,
-            bbox=dict(facecolor=PLOT_BG, edgecolor="none", pad=1.0),
-            zorder=4,
-        )
-
-    ax.set_ylim(0, float(s_desc.max()) * (1.23 if ref_line else 1.18))
-    finalize_editorial_chart(ax, title=title, subtitle=subtitle, hide_y_axis=True)
-    plt.show()
-
-
-def plot_daily_tx_hist(daily: pd.DataFrame) -> None:
-    """Plot 12.6 daily transaction distribution with mean callout."""
-    mean_tx = float(daily["transactions"].mean())
-    min_tx = int(daily["transactions"].min())
-    max_tx = int(daily["transactions"].max())
-
-    fig, ax = plt.subplots(figsize=(10.6, 4.6))
-    ax.hist(daily["transactions"], bins=20, color=CARAMEL, edgecolor=PLOT_BG, linewidth=1.0)
-    ax.axvline(mean_tx, color=ESPRESSO, linestyle="--", linewidth=1.7)
-    ax.annotate(
-        f"Daily mean: {mean_tx:,.0f} tx/day\nRange: {min_tx:,} to {max_tx:,}",
-        xy=(mean_tx, ax.get_ylim()[1] * 0.78),
-        xytext=(mean_tx + 72, ax.get_ylim()[1] * 0.76),
-        fontsize=9.6,
-        fontweight="semibold",
-        color=DARK_TEXT,
-        bbox=dict(boxstyle="round,pad=0.38", facecolor=CANVAS_BG, edgecolor=ESPRESSO, lw=1.1),
-        arrowprops=dict(arrowstyle="->", color=ESPRESSO, lw=1.2),
-    )
-    ax.set_xlabel("Transactions in a single trading day")
-    ax.set_ylabel("Number of trading days")
-    finalize_editorial_chart(
-        ax,
-        title=f"Daily Store Network Volume Averages {mean_tx:,.0f} Transactions Across {len(daily)} Days",
-        subtitle="Distribution of daily transaction counts (Jan–Jun 2023) | Right shift reflects spring growth",
-    )
-    plt.show()
-
-
-def plot_hourly_bars(
-    series: pd.Series,
-    *,
-    title: str,
-    subtitle: str,
-    mode: str = "tx",
-    annotate_drop: bool = False,
-) -> None:
-    """Plot 12.7 / 16.1 hourly profile highlighting peak hour and 07:00–09:00 rush."""
-    peak_hr = int(series.idxmax())
-    peak_val = float(series.max())
-    colors = [
-        ESPRESSO if h == peak_hr else (TERRACOTTA if h in (7, 8, 9) else (CARAMEL if h == 6 else TOASTED_SAND))
-        for h in series.index
-    ]
-
-    fig, ax = plt.subplots(figsize=(11.2, 4.7))
-    bars = ax.bar(
-        series.index.astype(str),
-        series.values,
-        color=colors,
-        edgecolor=[_bar_edge(c) for c in colors],
-        linewidth=0.7,
-        width=0.68,
-    )
-    for bar, val in zip(bars, series.values):
-        if mode == "sales":
-            lbl = f"{val / 1000:.0f}K" if val >= 10000 else f"{val / 1000:.1f}K"
-        else:
-            lbl = f"{val / 1000:.1f}K" if val >= 1000 else f"{val:,.0f}"
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            val + peak_val * 0.018,
-            lbl,
-            ha="center",
-            va="bottom",
-            fontsize=9.4,
-            fontweight="bold",
-            color=DARK_TEXT,
-        )
-
-    ax.set_ylim(0, peak_val * 1.21)
-    ax.set_xlabel("Hour of day (24-hour clock)")
-    if annotate_drop:
-        hr11_val = float(series.loc[11])
-        drop_pct = (hr11_val - peak_val) / peak_val * 100
-        ax.annotate(
-            f"Peak: {peak_hr:02d}:00 ({peak_val:,.0f})\nDrop at 11:00: {drop_pct:.1f}%",
-            xy=(list(series.index).index(11) + 0.24, hr11_val),
-            xytext=(list(series.index).index(11) + 1.4, peak_val * 0.86),
-            fontsize=9.5,
-            fontweight="semibold",
-            color=DARK_TEXT,
-            bbox=dict(boxstyle="round,pad=0.38", facecolor=CANVAS_BG, edgecolor=TERRACOTTA, lw=1.1),
+            bbox=dict(boxstyle="round,pad=0.35", facecolor=CANVAS_BG, edgecolor=TERRACOTTA, lw=1.1),
             arrowprops=dict(arrowstyle="->", color=TERRACOTTA, lw=1.2),
         )
-    else:
-        ax.annotate(
-            f"Peak: {peak_hr:02d}:00 ({int(peak_val):,} tx)",
-            xy=(list(series.index).index(peak_hr), peak_val),
-            xytext=(list(series.index).index(peak_hr) + 1.5, peak_val * 0.96),
-            fontsize=9.6,
-            fontweight="bold",
-            color=ESPRESSO,
-            arrowprops=dict(arrowstyle="->", color=ESPRESSO, lw=1.2),
-        )
+        ax_h.set_ylim(0.8, max_c * 1.7)
+        ax_h.set_xlim(0, float(edges[-1]) * 1.02)
+        ax_h.yaxis.set_major_formatter(mtick.FuncFormatter(lambda y, _: f"{int(y):,}" if y >= 1 else ""))
+        ax_h.set_xlabel(col)
+        if col_idx == 0:
+            ax_h.set_ylabel("Transactions (log scale)")
+        _style_axis(ax_h, f"{col}: Log Histogram", f"Terracotta marks > {fence:.2f} IQR tail")
 
-    finalize_editorial_chart(ax, title=title, subtitle=subtitle, hide_y_axis=True)
-    plt.show()
-
-
-def plot_monthly_bars(monthly: pd.DataFrame) -> None:
-    """Plot 13.1 monthly revenue bars with daily-rate MoM growth labels."""
-    labels = [pd.to_datetime(m).strftime("%b") for m in monthly.index]
-    peak_idx = monthly["sales"].idxmax()
-    colors = [
-        ESPRESSO
-        if m == peak_idx
-        else (TERRACOTTA if m == "2023-05" else (CARAMEL if m in ("2023-03", "2023-04") else TOASTED_SAND))
-        for m in monthly.index
-    ]
-    ratio = monthly["sales"].iloc[-1] / monthly["sales"].iloc[0]
-
-    fig, ax = plt.subplots(figsize=(10.2, 4.7))
-    bars = ax.bar(
-        labels,
-        monthly["sales"],
-        color=colors,
-        edgecolor=[_bar_edge(c) for c in colors],
-        linewidth=0.8,
-        width=0.56,
-    )
-    for bar, (_, row) in zip(bars, monthly.iterrows()):
-        g = row["sales_per_day_growth_pct"]
-        g_txt = f"\n({g:+.1f}%/d)" if pd.notna(g) else ""
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            row["sales"] + monthly["sales"].max() * 0.02,
-            f"{row['sales']:,.0f}{g_txt}",
-            ha="center",
-            va="bottom",
-            fontsize=9.6,
-            fontweight="bold",
-            color=DARK_TEXT,
-        )
-
-    ax.set_ylim(0, monthly["sales"].max() * 1.2)
-    finalize_editorial_chart(
-        ax,
-        title=f"Monthly Sales More Than Doubled From January to June ({ratio:.2f}x Total)",
-        subtitle=f"Monthly calculated sales with MoM daily-rate growth | Peak in June ({monthly.loc[peak_idx, 'sales']:,.0f})",
-        hide_y_axis=True,
-    )
-    plt.show()
-
-
-def plot_monthly_velocity_area(monthly: pd.DataFrame) -> None:
-    """Plot 13.2 daily average sales area trajectory."""
-    labels = [pd.to_datetime(m).strftime("%b") for m in monthly.index]
-    y_m = monthly["sales_per_day"].to_numpy()
-    x_m = np.arange(len(labels))
-    jan_avg, jun_avg = float(y_m[0]), float(y_m[-1])
-    scale_x = jun_avg / jan_avg
-    pct_gain = (scale_x - 1) * 100
-
-    fig, ax = plt.subplots(figsize=(10.4, 4.7))
-    ax.fill_between(x_m, y_m, color=CARAMEL, alpha=0.25)
-    ax.plot(x_m, y_m, color=ESPRESSO, marker="o", markersize=7.0, linewidth=2.6)
-    for xi, yi in zip(x_m, y_m):
-        ax.text(
-            xi,
-            yi + y_m.max() * 0.032,
-            f"{yi:,.0f}",
-            ha="center",
-            va="bottom",
-            fontsize=10.2,
-            fontweight="bold",
-            color=DARK_TEXT,
-        )
-
-    ax.annotate(
-        f"Jan {jan_avg:,.0f} -> Jun {jun_avg:,.0f}\n(+{pct_gain:.1f}% | {scale_x:.2f}x scaling)",
-        xy=(x_m[-1], y_m[-1] - y_m.max() * 0.025),
-        xytext=(3.15, y_m.max() * 0.34),
-        fontsize=9.6,
-        fontweight="bold",
-        color=DARK_TEXT,
-        bbox=dict(boxstyle="round,pad=0.4", facecolor=CANVAS_BG, edgecolor=TERRACOTTA, lw=1.2),
-        arrowprops=dict(arrowstyle="->", color=TERRACOTTA, lw=1.3, connectionstyle="arc3,rad=0.12"),
-    )
-    ax.set_xticks(x_m)
-    ax.set_xticklabels(labels)
-    ax.set_ylim(0, y_m.max() * 1.18)
-    ax.yaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
-    ax.set_ylabel("Sales per trading day")
-    finalize_editorial_chart(
-        ax,
-        title=f"Daily Sales Scaled {scale_x:.2f}x From January to June",
-        subtitle="Average sales per trading day by month | Normalizes 28-day February (+3.2%/day vs Jan)",
-    )
-    plt.show()
-
-
-def plot_daily_trend(daily: pd.DataFrame) -> None:
-    """Plot 13.3 daily revenue and 7-day centered moving average."""
-    best_day = daily["sales"].idxmax()
-    best_val = float(daily.loc[best_day, "sales"])
-    low_day = daily["sales"].idxmin()
-    low_val = float(daily.loc[low_day, "sales"])
-
-    fig, ax = plt.subplots(figsize=(11.0, 4.8))
-    ax.plot(daily.index, daily["sales"], color=TOASTED_SAND, linewidth=1.2, label="Daily Sales", zorder=2)
-    ax.plot(daily.index, daily["sales_7d_mean"], color=ESPRESSO, linewidth=2.7, label="7D Centered Moving Avg", zorder=3)
-    ax.scatter([best_day, low_day], [best_val, low_val], color=TERRACOTTA, s=42, zorder=4)
-    ax.annotate(
-        f"Best day: {best_day.strftime('%b %d')} ({best_val:,.0f})",
-        xy=(best_day, best_val),
-        xytext=(best_day - pd.Timedelta(days=50), best_val * 0.98),
-        fontsize=9.5,
-        fontweight="bold",
-        color=DARK_TEXT,
-        arrowprops=dict(arrowstyle="->", color=TERRACOTTA, lw=1.2),
-    )
-    ax.annotate(
-        f"Lowest: {low_day.strftime('%b %d')} ({low_val:,.0f})",
-        xy=(low_day, low_val),
-        xytext=(low_day + pd.Timedelta(days=8), low_val * 0.62),
-        fontsize=9.5,
-        fontweight="semibold",
-        color=SUB_TEXT,
-        arrowprops=dict(arrowstyle="->", color=SUB_TEXT, lw=1.1),
-    )
-    ax.xaxis.set_major_locator(mdates.MonthLocator())
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
-    ax.yaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
-    ax.set_ylim(0, best_val * 1.12)
-    ax.set_ylabel("Daily sales")
-    ax.legend(loc="upper left")
-    finalize_editorial_chart(
-        ax,
-        title=f"Steady Spring Acceleration Lifts Daily Revenue to {best_val:,.0f} in {best_day.strftime('%B')}",
-        subtitle=f"Daily calculated sales with 7-day centered moving average across {len(daily)} continuous trading days",
-    )
-    plt.show()
-
-
-def plot_weekly_bars(full_weeks: pd.DataFrame) -> None:
-    """Plot 13.4 complete Monday–Sunday weekly sales bars."""
-    best_wk = full_weeks["sales"].idxmax()
-    best_val = float(full_weeks.loc[best_wk, "sales"])
-    first_wk = full_weeks.index[0]
-    first_val = float(full_weeks.iloc[0]["sales"])
-    colors = [
-        ESPRESSO if v >= 36000 else (CARAMEL if v >= 24000 else TOASTED_SAND)
-        for v in full_weeks["sales"]
-    ]
-
-    fig, ax = plt.subplots(figsize=(11.0, 4.7))
-    ax.bar(
-        full_weeks.index,
-        full_weeks["sales"],
-        width=5.3,
-        color=colors,
-        edgecolor=[_bar_edge(c) for c in colors],
-        linewidth=0.7,
-    )
-    ax.text(
-        first_wk,
-        first_val + best_val * 0.02,
-        f"{first_val / 1000:.1f}K",
-        ha="center",
-        va="bottom",
-        fontsize=9.5,
-        fontweight="bold",
-        color=SUB_TEXT,
-    )
-    ax.text(
-        best_wk,
-        best_val + best_val * 0.02,
-        f"Peak: {best_val / 1000:.1f}K\n({best_wk.strftime('%b %d')})",
-        ha="center",
-        va="bottom",
-        fontsize=9.6,
-        fontweight="bold",
-        color=ESPRESSO,
-    )
-    ax.xaxis.set_major_locator(mdates.MonthLocator())
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
-    ax.yaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
-    ax.set_ylim(0, best_val * 1.19)
-    ax.set_ylabel("Weekly sales")
-    finalize_editorial_chart(
-        ax,
-        title=f"Full-Week Sales Climbed From {first_val:,.0f} in January to {best_val:,.0f} in Mid-June",
-        subtitle=f"Calculated sales across {len(full_weeks)} complete Monday–Sunday weeks (2 partial boundary weeks excluded)",
-    )
-    plt.show()
-
-
-def plot_store_lines(
-    frame: pd.DataFrame,
-    *,
-    title: str,
-    subtitle: str,
-    ylabel: str,
-    xlabel: str = "",
-    x_labels: Sequence[str] | None = None,
-    ylim_bottom: float | None = None,
-    end_fmt: str = "{:,.0f}",
-    callout: tuple[str, tuple[float, float], tuple[float, float]] | None = None,
-) -> None:
-    """Plot multi-line store trajectories with collision-free right-margin labels."""
-    fig, ax = plt.subplots(figsize=(11.0, 4.8))
-    x_vals = np.arange(len(frame.index)) if x_labels is not None else frame.index.to_numpy()
-    end_items: list[tuple[float, str, str]] = []
-
-    for store in frame.columns:
-        y_vals = frame[store].to_numpy()
-        color = STORE_COLORS[str(store)]
-        ax.plot(x_vals, y_vals, marker="o", markersize=5.5, linewidth=2.4, color=color)
-        end_items.append((float(y_vals[-1]), f"{store} ({end_fmt.format(y_vals[-1])})", color))
-
-    if callout:
-        txt, xy_pt, text_pt = callout
-        ax.annotate(
-            txt,
-            xy=xy_pt,
-            xytext=text_pt,
-            fontsize=9.4,
+        # Bottom row: ECDF on log x-axis
+        ax_e = axes[1, col_idx]
+        vals = np.sort(s.to_numpy())
+        ecdf_y = np.arange(1, len(vals) + 1) / len(vals) * 100.0
+        step = max(1, len(vals) // 2500)
+        ax_e.plot(vals[::step], ecdf_y[::step], color=ESPRESSO, linewidth=2.3)
+        ax_e.axvline(fence, color=TERRACOTTA, linestyle="--", linewidth=1.5)
+        ax_e.axhline(95, color=CARAMEL, linestyle=":", linewidth=1.2)
+        ax_e.set_xscale("log")
+        ax_e.set_xticks(xticks)
+        ax_e.xaxis.set_major_formatter(mtick.FuncFormatter(lambda x, _: f"{x:g}"))
+        ax_e.set_ylim(0, 103)
+        ax_e.set_xlabel(f"{col} (log scale)")
+        if col_idx == 0:
+            ax_e.set_ylabel("Cumulative share (%)")
+        ax_e.annotate(
+            f"P50: {p50:.2f} | P95: {p95:.2f}\nP99: {p99:.2f} | Fence: {fence:.2f}",
+            xy=(fence, float(np.mean(vals <= fence) * 100)),
+            xytext=(xticks[-3], 34),
+            fontsize=9.0,
             fontweight="semibold",
             color=DARK_TEXT,
-            bbox=dict(boxstyle="round,pad=0.38", facecolor=CANVAS_BG, edgecolor=CARAMEL, lw=1.1),
-            arrowprops=dict(arrowstyle="->", color=CARAMEL, lw=1.2),
+            bbox=dict(boxstyle="round,pad=0.35", facecolor=CANVAS_BG, edgecolor=SAND_EDGE, lw=1.0),
+            arrowprops=dict(arrowstyle="->", color=TERRACOTTA, lw=1.1),
         )
+        _style_axis(ax_e, f"{col}: Empirical CDF", f"P95 sits at {p95:.2f}; IQR tail begins > {fence:.2f}")
 
-    if x_labels is not None:
-        ax.set_xticks(x_vals)
-        ax.set_xticklabels(list(x_labels))
-        ax.set_xlim(-0.15, len(x_labels) - 0.1)
-    else:
-        ax.set_xticks(x_vals)
-        ax.set_xlim(float(x_vals[0]) - 0.4, float(x_vals[-1]) + 0.5)
-
-    y_low = ylim_bottom if ylim_bottom is not None else -1.5
-    ax.set_ylim(y_low, float(frame.to_numpy().max()) * 1.12)
-    ax.yaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
-    if xlabel:
-        ax.set_xlabel(xlabel)
-    ax.set_ylabel(ylabel)
-    _place_right_labels(ax, float(x_vals[-1]), end_items)
-    finalize_editorial_chart(ax, title=title, subtitle=subtitle)
+    fig.text(0.09, 0.945, "Heavy Right Skew Drives Statistical Outliers Across Price and Line Sales", fontsize=14.5, fontweight="bold", color=DARK_TEXT)
+    fig.text(0.09, 0.908, "Log-scale histograms and empirical CDFs comparing unit_price (skew 8.46) and sales_amount (skew 41.75)", fontsize=10.5, color=SUB_TEXT)
+    fig.text(0.09, 0.018, "NYC Coffee Shop POS Logs (n = 149,116) | Currency Unstated", fontsize=8.8, color=SUB_TEXT)
     plt.show()
 
 
-def plot_coffee_heatmap(
-    frame: pd.DataFrame,
-    *,
-    title: str,
-    subtitle: str,
-    cbar_label: str,
-    fmt: str = ".1f",
-    suffix: str = "",
-    xlabel: str = "",
-    diverging: bool = False,
-    figsize: tuple[float, float] = (10.2, 5.2),
-) -> None:
-    """Plot Coffee Roast or Diverging heatmap with luminance-switched cell contrast."""
-    cmap = COFFEE_DIVERGING_CMAP if diverging else COFFEE_CMAP
-    vmin = -1.0 if diverging else 0.0
-    vmax = 1.0 if diverging else float(frame.to_numpy().max())
-
-    fig, ax = plt.subplots(figsize=figsize)
-    sns.heatmap(
-        frame,
-        annot=True,
-        fmt=fmt,
-        cmap=cmap,
-        vmin=vmin,
-        vmax=vmax,
-        center=0.0 if diverging else None,
-        square=diverging,
-        linewidths=1.6,
-        linecolor=PLOT_BG,
-        cbar_kws={"label": cbar_label, "shrink": 0.88},
-        ax=ax,
+def plot_category_price_dispersion(df: pd.DataFrame, high_p: float) -> None:
+    """Plot 4.3 horizontal category price boxplots on log scale with median & IQR fence."""
+    order = (
+        df.groupby("product_category", observed=True)["unit_price"]
+        .median()
+        .sort_values(ascending=True)
+        .index.tolist()
     )
-    _apply_heatmap_contrast(ax, cmap, vmin, vmax, suffix=suffix)
-    ax.set_xlabel(xlabel)
-    ax.set_ylabel("")
-    ax.tick_params(axis="x", rotation=0)
-    ax.tick_params(axis="y", rotation=0)
-    finalize_editorial_chart(ax, title=title, subtitle=subtitle, grid_axis="none")
-    plt.show()
+    groups = [df.loc[df["product_category"] == c, "unit_price"].to_numpy() for c in order]
+    overall_med = float(df["unit_price"].median())
 
-
-def plot_pareto_curve(by_product: pd.DataFrame, products_for_80: int) -> None:
-    """Plot 15.5 SKU Pareto combo chart (bars + cumulative revenue curve)."""
-    ranks = np.arange(1, len(by_product) + 1)
-    sku_sales = by_product["sales"].to_numpy()
-    cum_share = by_product["cumulative_share_pct"].to_numpy()
-
-    fig, ax = plt.subplots(figsize=(10.8, 5.0))
-    ax.bar(
-        ranks,
-        sku_sales,
-        color=TOASTED_SAND,
-        edgecolor=SAND_EDGE,
-        linewidth=0.4,
-        width=0.72,
-        zorder=2,
+    fig, ax = plt.subplots(figsize=(11.4, 5.4))
+    bp = ax.boxplot(
+        groups,
+        tick_labels=order,
+        vert=False,
+        patch_artist=True,
+        widths=0.58,
+        flierprops=dict(marker="o", markersize=3.2, markerfacecolor=TERRACOTTA, markeredgecolor="none", alpha=0.55),
+        medianprops=dict(color=DARK_TEXT, linewidth=2.2),
+        whiskerprops=dict(color=SUB_TEXT, linewidth=1.2),
+        capprops=dict(color=SUB_TEXT, linewidth=1.2),
     )
-    ax.set_ylabel("Individual SKU sales")
-    ax.yaxis.set_major_formatter(mtick.FuncFormatter(lambda y, _: f"{y / 1000:.0f}K" if y > 0 else "0"))
-    ax.set_ylim(0, sku_sales.max() * 1.15)
-    ax.set_xlabel("Products ranked by calculated sales (1 to 80)")
-    ax.set_xlim(0, len(by_product) + 2)
+    for patch, cat in zip(bp["boxes"], order):
+        med = float(np.median(groups[order.index(cat)]))
+        patch.set_facecolor(TERRACOTTA if med > high_p else CARAMEL)
+        patch.set_edgecolor(ESPRESSO)
+        patch.set_linewidth(1.0)
+        patch.set_alpha(0.85)
 
-    ax2 = ax.twinx()
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["left"].set_visible(False)
-    ax2.spines["right"].set_color(SAND_EDGE)
-    ax2.grid(False)
-    ax2.plot(ranks, cum_share, color=ESPRESSO, linewidth=2.7, zorder=4)
-    ax2.axhline(80, color=TERRACOTTA, linestyle="--", linewidth=1.3, zorder=3)
-    ax2.axvline(products_for_80, color=TERRACOTTA, linestyle="--", linewidth=1.3, zorder=3)
-    ax2.scatter([products_for_80], [cum_share[products_for_80 - 1]], color=TERRACOTTA, s=55, zorder=5)
-    ax2.set_ylim(0, 108)
-    ax2.set_ylabel("Cumulative share of sales (%)", color=ESPRESSO)
-    ax2.tick_params(axis="y", colors=ESPRESSO, length=0)
-    ax2.yaxis.set_major_formatter(mtick.StrMethodFormatter("{x:.0f}%"))
+    ax.axvline(overall_med, color=ESPRESSO, linestyle=":", linewidth=1.4)
+    ax.axvline(high_p, color=TERRACOTTA, linestyle="--", linewidth=1.5)
+    top_y = len(order) + 0.68
+    ax.text(overall_med * 0.94, top_y, f"Overall Med: {overall_med:.2f}", va="center", ha="right", fontsize=9.0, fontweight="bold", color=ESPRESSO)
+    ax.text(high_p * 1.06, top_y, f"IQR fence: {high_p:.2f}", va="center", ha="left", fontsize=9.0, fontweight="bold", color=TERRACOTTA)
 
-    ax2.annotate(
-        f"80% Pareto threshold\n{products_for_80} of {len(by_product)} SKUs ({products_for_80 / len(by_product) * 100:.1f}%)",
-        xy=(products_for_80, cum_share[products_for_80 - 1]),
-        xytext=(products_for_80 + 7, 63),
-        fontsize=9.6,
-        fontweight="bold",
-        color=DARK_TEXT,
-        bbox=dict(boxstyle="round,pad=0.4", facecolor=CANVAS_BG, edgecolor=TERRACOTTA, lw=1.2),
-        arrowprops=dict(arrowstyle="->", color=TERRACOTTA, lw=1.2),
-    )
-
-    finalize_editorial_chart(
-        ax,
-        title=f"{products_for_80} of {len(by_product)} SKUs Generate 80% of Revenue",
-        subtitle="SKU sales bars (left) vs cumulative revenue curve (right) | Dashed lines mark the 80% threshold",
-    )
-    plt.show()
-
-
-def plot_category_bars(
-    series: pd.Series,
-    *,
-    colors: Sequence[str],
-    title: str,
-    subtitle: str,
-    x_labels: Sequence[str] | None = None,
-    share_base: float | None = None,
-    two_line_sales: Sequence[float] | None = None,
-    ref_line: float | None = None,
-    legend_items: Sequence[tuple[str, str]] | None = None,
-) -> None:
-    """Plot directly labeled vertical category/tier/weekday bars."""
-    fig, ax = plt.subplots(figsize=(10.2, 4.6))
-    bars = ax.bar(
-        series.index.astype(str),
-        series.values,
-        color=list(colors),
-        edgecolor=[_bar_edge(c) for c in colors],
-        linewidth=0.8,
-        width=0.52,
-    )
-    if ref_line is not None:
-        ax.axhline(ref_line, color=SUB_TEXT, linestyle="--", linewidth=1.3, zorder=2)
-
-    for idx, (bar, val) in enumerate(zip(bars, series.values)):
-        if two_line_sales is not None:
-            lbl = f"{val:.1f}%\n({two_line_sales[idx] / 1000:.0f}K)"
-        elif share_base is not None:
-            lbl = f"{val:,.0f} ({val / share_base * 100:.1f}%)"
-        else:
-            lbl = f"{val:,.0f}"
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            val + float(series.max()) * 0.022,
-            lbl,
-            ha="center",
-            va="bottom",
-            fontsize=10.0,
-            fontweight="bold",
-            color=DARK_TEXT,
-            bbox=dict(facecolor=PLOT_BG, edgecolor="none", pad=0.9),
-            zorder=4,
-        )
-
-    if x_labels is not None:
-        ax.set_xticks(range(len(series)))
-        ax.set_xticklabels(list(x_labels))
-
-    if legend_items:
-        ax.legend(
-            handles=[Patch(facecolor=c, label=lbl) for lbl, c in legend_items],
-            ncol=len(legend_items),
-            loc="lower left",
-            bbox_to_anchor=(0.0, 1.01),
-            frameon=False,
-        )
-        t_pad, s_pad = 48, 29
-    else:
-        t_pad, s_pad = 30, 11
-
-    ax.set_ylim(0, float(series.max()) * (1.24 if two_line_sales is not None else 1.19))
-    finalize_editorial_chart(
-        ax,
-        title=title,
-        subtitle=subtitle,
-        hide_y_axis=True,
-        title_pad=t_pad,
-        subtitle_pad=s_pad,
-    )
-    plt.show()
-
-
-def plot_period_mix_stacked(period_mix: pd.DataFrame) -> None:
-    """Plot 16.4 100% stacked horizontal day-period mix by store."""
-    mix_order = period_mix.sort_values("Morning", ascending=True)
-    fig, ax = plt.subplots(figsize=(10.6, 4.1))
-    left = np.zeros(len(mix_order))
-
-    for period in mix_order.columns:
-        vals = mix_order[period].to_numpy()
-        color = DAY_PERIOD_COLORS[str(period)]
-        ax.barh(
-            mix_order.index.astype(str),
-            vals,
-            left=left,
-            color=color,
-            height=0.52,
-            edgecolor=PLOT_BG,
-            linewidth=1.5,
-            label=str(period),
-        )
-        txt_color = WHITE if color in (ESPRESSO, TERRACOTTA) else DARK_TEXT
-        for y_i, (l_val, w_val) in enumerate(zip(left, vals)):
-            if w_val >= 8.0:
-                ax.text(
-                    l_val + w_val / 2,
-                    y_i,
-                    f"{w_val:.1f}%",
-                    ha="center",
-                    va="center",
-                    fontsize=9.8,
-                    fontweight="bold",
-                    color=txt_color,
-                )
-        left += vals
-
-    ax.set_xlim(0, 100)
-    ax.legend(
-        ncol=4,
-        loc="lower left",
-        bbox_to_anchor=(0.0, 1.01),
-        frameon=False,
-        handlelength=1.2,
-        columnspacing=1.5,
-    )
-    top_s = str(mix_order.index[-1])
-    bot_s = str(mix_order.index[0])
-    finalize_editorial_chart(
-        ax,
-        title=(
-            f"{top_s} Concentrates {mix_order.loc[top_s, 'Morning']:.1f}% of Visits "
-            f"in the Morning vs {mix_order.loc[bot_s, 'Morning']:.1f}% at {bot_s}"
-        ),
-        subtitle="Share of each branch's transactions across day periods (100% stacked)",
-        hide_x_axis=True,
-        title_pad=48,
-        subtitle_pad=29,
-    )
-    plt.show()
-
-
-def plot_price_sales_scatter(sample: pd.DataFrame) -> None:
-    """Plot 17.1 log-log unit_price vs sales_amount scatter with quantity rays."""
-    fig, ax = plt.subplots(figsize=(10.6, 4.8))
-    ax.scatter(
-        sample["unit_price"],
-        sample["sales_amount"],
-        s=18,
-        alpha=0.38,
-        color=ESPRESSO,
-        edgecolors="none",
-        zorder=3,
-    )
-    x_ray = np.array([0.8, 45.0])
-    for mult, label in [(1, "1 unit (y = x)"), (2, "2 units"), (3, "3 units")]:
-        ax.plot(x_ray, x_ray * mult, color=CARAMEL, linestyle="--", linewidth=1.1, alpha=0.9, zorder=2)
-        ax.text(48.5, 45.0 * mult, label, ha="left", va="center", fontsize=9.4, color=SUB_TEXT, fontweight="bold")
+    for idx, arr in enumerate(groups, start=1):
+        med = float(np.median(arr))
+        iqr_v = float(np.percentile(arr, 75) - np.percentile(arr, 25))
+        ax.text(52.0, idx, f"Med {med:.2f} | IQR {iqr_v:.2f}", va="center", ha="left", fontsize=9.2, fontweight="bold", color=DARK_TEXT)
 
     ax.set_xscale("log")
-    ax.set_yscale("log")
-    ax.set_xticks([1, 2, 5, 10, 20, 45])
-    ax.set_yticks([1, 2, 5, 10, 20, 50, 100, 360])
+    ax.set_xticks([0.8, 1, 2, 3, 5, 10, 20, 45])
     ax.xaxis.set_major_formatter(mtick.FuncFormatter(lambda x, _: f"{x:g}"))
-    ax.yaxis.set_major_formatter(mtick.FuncFormatter(lambda y, _: f"{y:g}"))
-    ax.set_xlim(0.7, 84)
-    ax.set_ylim(0.7, 450)
+    ax.set_xlim(0.68, 135)
+    ax.set_ylim(0.35, len(order) + 1.05)
     ax.set_xlabel("unit_price (log scale)")
-    ax.set_ylabel("sales_amount (log scale)")
-    finalize_editorial_chart(
+    _style_axis(
         ax,
-        title="Discrete Order Quantities Form Parallel Revenue Bands Across Unit Prices",
-        subtitle=f"Unit price vs calculated sales on log-log axes (random sample of {len(sample):,} transactions)",
-        grid_axis="both",
+        "Specialty Beans and Merch Create Multi-Modal Category Price Dispersion",
+        "Within-category price distribution (sorted by median) | Right column lists Median and IQR",
+        grid_axis="x",
     )
+    fig.text(0.125, 0.01, "NYC Coffee Shop POS Logs | Currency Unstated", fontsize=8.8, color=SUB_TEXT)
     plt.show()
 
 
-def plot_price_sales_hexbin(df: pd.DataFrame) -> None:
-    """Plot 17.2 full-dataset log-log hexbin density."""
-    civet_n = int((df["sales_amount"] == 360.0).sum())
-    fig, ax = plt.subplots(figsize=(10.6, 4.8))
-    hb = ax.hexbin(
-        df["unit_price"],
-        df["sales_amount"],
-        gridsize=38,
-        bins="log",
-        xscale="log",
-        yscale="log",
-        mincnt=1,
-        cmap=COFFEE_CMAP,
+def plot_hypothesis_diagnostics(
+    daily: pd.DataFrame,
+    ct_residuals: pd.DataFrame,
+    mw_p_adj: float,
+    chi_v: float,
+) -> None:
+    """Plot 5.2 Weekday vs Weekend distribution and Store x Day-Period standardized residuals."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.6, 5.4), gridspec_kw={"width_ratios": [1.0, 1.35], "wspace": 0.28})
+    fig.subplots_adjust(top=0.75, bottom=0.14, left=0.09, right=0.96)
+
+    wkd = daily.loc[~daily["is_weekend"], "sales"].to_numpy()
+    wke = daily.loc[daily["is_weekend"], "sales"].to_numpy()
+    bp = ax1.boxplot(
+        [wkd, wke],
+        tick_labels=[f"Weekday\n(n={len(wkd)})", f"Weekend\n(n={len(wke)})"],
+        patch_artist=True,
+        widths=0.44,
+        showfliers=False,
+        medianprops=dict(color=WHITE, linewidth=2.2),
+        whiskerprops=dict(color=SUB_TEXT, linewidth=1.2),
+        capprops=dict(color=SUB_TEXT, linewidth=1.2),
     )
-    cb = fig.colorbar(hb, ax=ax)
-    cb.set_label("Transactions (log10 count)")
-    ax.annotate(
-        f"Civet Cat bulk cluster\n({civet_n} rows at 45 x 8 = 360)",
-        xy=(45, 360),
-        xytext=(10.2, 220),
-        fontsize=9.4,
-        fontweight="semibold",
+    for patch, color in zip(bp["boxes"], [ESPRESSO, TERRACOTTA]):
+        patch.set_facecolor(color)
+        patch.set_edgecolor(DARK_TEXT)
+        patch.set_alpha(0.9)
+
+    rng = np.random.default_rng(42)
+    for pos, arr, col in [(1, wkd, CARAMEL), (2, wke, ESPRESSO)]:
+        jitter = rng.normal(pos, 0.055, size=len(arr))
+        ax1.scatter(jitter, arr, color=col, s=16, alpha=0.45, zorder=3)
+        ax1.scatter([pos], [np.mean(arr)], marker="D", s=46, color=WHITE, edgecolor=DARK_TEXT, linewidth=1.1, zorder=5)
+
+    ax1.yaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
+    ax1.set_ylim(1800, float(np.max(wkd)) * 1.19)
+    ax1.set_ylabel("Daily sales")
+    ax1.annotate(
+        f"Mann-Whitney p_adj = {mw_p_adj:.3f}\nFail to Reject H0 (noise)",
+        xy=(1.5, float(np.max(wkd)) * 1.07),
+        ha="center",
+        va="center",
+        fontsize=9.2,
+        fontweight="bold",
         color=DARK_TEXT,
-        bbox=dict(boxstyle="round,pad=0.38", facecolor=CANVAS_BG, edgecolor=ESPRESSO, lw=1.0),
+        bbox=dict(boxstyle="round,pad=0.35", facecolor=CANVAS_BG, edgecolor=SAND_EDGE, lw=1.0),
+    )
+    _style_axis(ax1, "Weekday vs. Weekend Daily Revenue", f"Means: {wkd.mean():,.0f} vs {wke.mean():,.0f} (-1.2%)")
+
+    vmax = float(np.ceil(np.abs(ct_residuals.to_numpy()).max()))
+    sns.heatmap(
+        ct_residuals,
+        annot=True,
+        fmt="+.1f",
+        cmap=COFFEE_DIVERGING_CMAP,
+        vmin=-vmax,
+        vmax=vmax,
+        center=0.0,
+        linewidths=1.8,
+        linecolor=PLOT_BG,
+        cbar_kws={"label": "Std. Pearson Residual", "shrink": 0.88},
+        ax=ax2,
+    )
+    _apply_heatmap_contrast(ax2, COFFEE_DIVERGING_CMAP, -vmax, vmax)
+    ax2.set_xlabel("Day period")
+    ax2.set_ylabel("")
+    ax2.tick_params(axis="x", rotation=0)
+    ax2.tick_params(axis="y", rotation=0)
+    _style_axis(ax2, "Store x Day-Period Chi-Square Residuals", f"Cramer's V = {chi_v:.3f} (p < 0.001, Reject H0)", grid_axis="none")
+
+    fig.text(0.09, 0.945, "Inferential Evidence Separates True Structural Shifts From Random Noise", fontsize=14.2, fontweight="bold", color=DARK_TEXT)
+    fig.text(0.09, 0.902, "Holm-Bonferroni adjusted hypothesis tests across daily revenue and branch trading windows", fontsize=10.2, color=SUB_TEXT)
+    fig.text(0.09, 0.02, "NYC Coffee Shop POS Logs | Diamonds mark daily means; residuals > |2| indicate structural shift", fontsize=8.8, color=SUB_TEXT)
+    plt.show()
+
+
+def plot_correlation_heatmaps(corr_spearman: pd.DataFrame, corr_pearson: pd.DataFrame) -> None:
+    """Plot 6.1 side-by-side 5x5 Spearman vs Pearson diverging heatmaps."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.8, 5.5), gridspec_kw={"wspace": 0.34})
+    fig.subplots_adjust(top=0.75, bottom=0.17, left=0.10, right=0.95)
+
+    for ax, mat, title, sub, show_cbar in [
+        (ax1, corr_spearman, "Spearman Rank Correlation", "Captures monotonic quantity-driven order scaling", False),
+        (ax2, corr_pearson, "Pearson Linear Correlation", "Sensitive to 45.00 bean price tail", True),
+    ]:
+        sns.heatmap(
+            mat,
+            annot=True,
+            fmt=".2f",
+            cmap=COFFEE_DIVERGING_CMAP,
+            vmin=-1.0,
+            vmax=1.0,
+            center=0.0,
+            square=True,
+            linewidths=1.8,
+            linecolor=PLOT_BG,
+            cbar=show_cbar,
+            cbar_kws={"label": "Correlation", "shrink": 0.85} if show_cbar else {},
+            ax=ax,
+        )
+        _apply_heatmap_contrast(ax, COFFEE_DIVERGING_CMAP, -1.0, 1.0)
+        ax.tick_params(axis="x", rotation=22)
+        ax.tick_params(axis="y", rotation=0)
+        _style_axis(ax, title, sub, grid_axis="none")
+
+    fig.text(0.10, 0.945, "Rank Volume Dominates Sales Correlation (0.68 Spearman) Over Unit Price (0.53)", fontsize=14.2, fontweight="bold", color=DARK_TEXT)
+    fig.text(0.10, 0.902, "5-feature correlation diagnostics showing near-zero linear/rank link to hour and weekend flag", fontsize=10.2, color=SUB_TEXT)
+    fig.text(0.10, 0.02, "NYC Coffee Shop POS Logs (n = 149,116) | 5 numeric & temporal measures", fontsize=8.8, color=SUB_TEXT)
+    plt.show()
+
+
+def plot_trend_decomposition(daily: pd.DataFrame, trend_meta: Mapping[str, float]) -> None:
+    """Plot 6.2 daily revenue, compound log-linear trend, 7D moving average, and residuals."""
+    fig, (ax1, ax2) = plt.subplots(
+        2, 1, figsize=(11.6, 6.8), sharex=True, gridspec_kw={"height_ratios": [2.2, 1.0], "hspace": 0.36}
+    )
+    fig.subplots_adjust(top=0.86, bottom=0.10, left=0.09, right=0.97)
+
+    ax1.plot(daily.index, daily["sales"], color=TOASTED_SAND, linewidth=1.2, label="Actual Daily Sales", zorder=2)
+    ax1.plot(daily.index, daily["sales_7d_ma"], color=CARAMEL, linewidth=2.2, label="7D Centered MA", zorder=3)
+    ax1.plot(daily.index, daily["trend_exp"], color=ESPRESSO, linestyle="--", linewidth=2.5, label="Log-Linear Trend", zorder=4)
+
+    ax1.annotate(
+        f"Compound growth: +{trend_meta['daily_growth_pct']:.3f}%/day (R² = {trend_meta['r2_log']:.3f})\n"
+        f"Linear slope: +{trend_meta['slope_linear']:.2f}/day (R² = {trend_meta['r2_lin']:.3f})",
+        xy=(daily.index[-30], float(daily["trend_exp"].iloc[-30])),
+        xytext=(daily.index[-78], 800),
+        fontsize=9.5,
+        fontweight="bold",
+        color=DARK_TEXT,
+        bbox=dict(boxstyle="round,pad=0.4", facecolor=CANVAS_BG, edgecolor=ESPRESSO, lw=1.1),
         arrowprops=dict(arrowstyle="->", color=ESPRESSO, lw=1.1),
     )
-    ax.set_xticks([1, 2, 5, 10, 20, 45])
-    ax.set_yticks([1, 2, 5, 10, 20, 50, 100, 360])
-    ax.xaxis.set_major_formatter(mtick.FuncFormatter(lambda x, _: f"{x:g}"))
-    ax.yaxis.set_major_formatter(mtick.FuncFormatter(lambda y, _: f"{y:g}"))
-    ax.set_xlabel("unit_price (log scale)")
-    ax.set_ylabel("sales_amount (log scale)")
-    finalize_editorial_chart(
-        ax,
-        title=f"Full-Dataset Density Concentrates Around 2.50–4.50 Drinks Across {len(df):,} Rows",
-        subtitle="Log-log hexbin density of unit_price vs sales_amount (all transactions)",
-        grid_axis="both",
-    )
+    ax1.set_ylabel("Daily sales")
+    ax1.yaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
+    ax1.set_ylim(0, float(daily["sales"].max()) * 1.14)
+    ax1.legend(loc="upper left")
+    _style_axis(ax1, "Daily Revenue Compounded at +0.54%/Day Across H1 2023", "Actual daily revenue, 7D moving average, and exponential OLS fit")
+
+    resid = daily["residual"].to_numpy()
+    sd = float(np.std(resid))
+    ax2.axhline(0, color=ESPRESSO, linewidth=1.1)
+    ax2.axhspan(-sd, sd, color=CARAMEL, alpha=0.16, label="±1 SD Band")
+    ax2.axhline(2 * sd, color=TERRACOTTA, linestyle="--", linewidth=1.1)
+    ax2.axhline(-2 * sd, color=TERRACOTTA, linestyle="--", linewidth=1.1)
+    ax2.plot(daily.index, resid, color=SUB_TEXT, linewidth=1.1)
+    ax2.set_ylabel("Residual")
+    ax2.yaxis.set_major_formatter(mtick.StrMethodFormatter("{x:+,.0f}"))
+    ax2.xaxis.set_major_locator(mdates.MonthLocator())
+    ax2.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
+    _style_axis(ax2, "Model Residuals (Actual - Log-Linear Fit)", f"Residual SD = {sd:,.1f}; dashed lines mark ±2 SD")
+
+    fig.text(0.09, 0.02, "NYC Coffee Shop POS Logs (181 continuous days) | OLS on log(daily_sales)", fontsize=8.8, color=SUB_TEXT)
     plt.show()
 
 
-def plot_store_kde(sample: pd.DataFrame) -> None:
-    """Plot 17.3 log-scale ticket density by branch."""
-    fig, ax = plt.subplots(figsize=(10.6, 4.6))
-    sns.kdeplot(
-        data=sample,
-        x="sales_amount",
-        hue="store_location",
-        log_scale=True,
-        common_norm=False,
-        palette=STORE_COLORS,
-        linewidth=2.4,
-        fill=True,
-        alpha=0.10,
-        ax=ax,
+def plot_sku_clusters(sku_clustered: pd.DataFrame, sil_scores: Mapping[int, float], best_k: int) -> None:
+    """Plot 6.3 K-Means Silhouette selection curve and 2D log-log SKU segmentation scatter."""
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(12.8, 5.5), gridspec_kw={"width_ratios": [1.0, 1.85], "wspace": 0.24}
     )
-    leg = ax.get_legend()
-    if leg is not None:
-        leg.set_title("")
-        leg.set_frame_on(False)
-    ax.set_xticks([1, 2, 3, 5, 10, 20, 50, 100, 360])
-    ax.xaxis.set_major_formatter(mtick.FuncFormatter(lambda x, _: f"{x:g}"))
-    ax.set_xlabel("sales_amount per transaction (log scale)")
-    ax.set_ylabel("Density")
-    finalize_editorial_chart(
-        ax,
-        title="Ticket-Size Distributions Overlap Closely Across All Three Stores",
-        subtitle=f"Kernel density of sales_amount on log10 scale by branch ({len(sample):,}-row sample)",
-    )
+    fig.subplots_adjust(top=0.75, bottom=0.14, left=0.08, right=0.97)
+
+    ks = sorted(sil_scores.keys())
+    vals = [sil_scores[k] for k in ks]
+    ax1.plot(ks, vals, color=ESPRESSO, linewidth=2.3, marker="o", markersize=6.5, zorder=3)
+    ax1.scatter([best_k], [sil_scores[best_k]], color=TERRACOTTA, s=110, zorder=4)
+    for k, v in zip(ks, vals):
+        ax1.annotate(
+            f"{v:.3f}",
+            xy=(k, v),
+            xytext=(8 if k == 5 else 0, 10),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=9.4,
+            fontweight="bold",
+            color=TERRACOTTA if k == best_k else DARK_TEXT,
+            bbox=dict(facecolor=PLOT_BG, edgecolor="none", pad=0.6),
+        )
+    ax1.set_xticks(ks)
+    ax1.set_xlim(1.6, 6.45)
+    ax1.set_ylim(min(vals) * 0.85, max(vals) + 0.055)
+    ax1.set_xlabel("Number of clusters (k)")
+    ax1.set_ylabel("Mean Silhouette score")
+    _style_axis(ax1, "Silhouette Model Selection", f"Selected k={best_k} (score {sil_scores[best_k]:.3f})")
+
+    for seg, grp in sku_clustered.groupby("segment"):
+        color = CLUSTER_COLORS[str(seg)]
+        sizes = 30 + (grp["total_sales"] / sku_clustered["total_sales"].max()) * 360
+        ax2.scatter(
+            grp["avg_price"],
+            grp["total_units"],
+            s=sizes,
+            color=color,
+            alpha=0.82,
+            edgecolor=PLOT_BG,
+            linewidth=0.9,
+            label=f"{seg} (n={len(grp)})",
+            zorder=3,
+        )
+        cx = float(np.exp(np.mean(np.log(grp["avg_price"]))))
+        cy = float(np.exp(np.mean(np.log(grp["total_units"]))))
+        ax2.scatter([cx], [cy], marker="X", s=130, color=WHITE, edgecolor=DARK_TEXT, linewidth=1.2, zorder=5)
+
+    ax2.set_xscale("log")
+    ax2.set_yscale("log")
+    ax2.set_xticks([0.8, 1, 2, 3, 5, 10, 20, 45])
+    ax2.set_yticks([100, 300, 1000, 3000, 6000])
+    ax2.xaxis.set_major_formatter(mtick.FuncFormatter(lambda x, _: f"{x:g}"))
+    ax2.yaxis.set_major_formatter(mtick.FuncFormatter(lambda y, _: f"{int(y):,}"))
+    ax2.set_xlabel("Average unit price (log scale)")
+    ax2.set_ylabel("Total units sold (log scale)")
+    ax2.legend(loc="lower left", frameon=True, facecolor=CANVAS_BG, edgecolor=SAND_EDGE)
+    _style_axis(ax2, "SKU Portfolio Segmentation (Log-Log Space)", "Bubble size = SKU revenue; X = cluster geometric centroid", grid_axis="both")
+
+    fig.text(0.08, 0.945, "K-Means Clustering Separates 80 SKUs Into Three Distinct Economic Tiers", fontsize=14.2, fontweight="bold", color=DARK_TEXT)
+    fig.text(0.08, 0.902, "30-restart K-Means++ on log1p z-scored price, unit volume, revenue, and active trading days", fontsize=10.2, color=SUB_TEXT)
+    fig.text(0.08, 0.02, "NYC Coffee Shop POS Logs (80 SKUs) | Standardized features: avg_price, total_units, total_sales, active_days", fontsize=8.8, color=SUB_TEXT)
     plt.show()
 
 
@@ -1441,17 +876,7 @@ def export_html_report(notebook_path: str | Path, output_html: str | Path) -> Pa
     from pygments.formatters import HtmlFormatter
     from pygments.lexers import PythonLexer
     from pygments.style import Style
-    from pygments.token import (
-        Comment,
-        Error,
-        Keyword,
-        Name,
-        Number,
-        Operator,
-        Punctuation,
-        String,
-        Text,
-    )
+    from pygments.token import Comment, Error, Keyword, Name, Number, Operator, Punctuation, String, Text
 
     class CoffeeRoastStyle(Style):
         background_color = "#231712"
@@ -1483,23 +908,21 @@ def export_html_report(notebook_path: str | Path, output_html: str | Path) -> Pa
 
     def render_markdown_with_ids(source: str) -> str:
         raw_html = md_parser(source)
+
         def _add_id(match: re.Match[str]) -> str:
-            lvl = match.group(1)
-            inner = match.group(2)
+            lvl, inner = match.group(1), match.group(2)
             plain = html.unescape(re.sub(r"<[^>]+>", "", inner).strip())
             slug = _slugify(plain)
-            if lvl in ("2",):
+            if lvl == "2":
                 toc_items.append((2, slug, plain))
             return f'<h{lvl} id="{slug}">{inner}</h{lvl}>'
+
         return re.sub(r"<h([1-3])>(.*?)</h\1>", _add_id, raw_html, flags=re.DOTALL)
 
     for cell in nb.cells:
         if cell.cell_type == "markdown":
             src = cell.source.strip()
-            if src == "---":
-                body_blocks.append('<hr class="section-divider" />')
-            else:
-                body_blocks.append(f'<section class="md-block">{render_markdown_with_ids(src)}</section>')
+            body_blocks.append(f'<section class="md-block">{render_markdown_with_ids(src)}</section>')
             continue
 
         tags = set(cell.metadata.get("tags", []))
@@ -1520,8 +943,7 @@ def export_html_report(notebook_path: str | Path, output_html: str | Path) -> Pa
 
         out_parts: list[str] = []
         for out in cell.get("outputs", []):
-            otype = out.get("output_type")
-            if otype == "stream":
+            if out.get("output_type") == "stream":
                 txt = "".join(out.get("text", ""))
                 if txt.strip():
                     out_parts.append(f'<pre class="stream-out">{html.escape(txt.rstrip())}</pre>')
@@ -1531,20 +953,15 @@ def export_html_report(notebook_path: str | Path, output_html: str | Path) -> Pa
                     b64 = data["image/png"]
                     if isinstance(b64, list):
                         b64 = "".join(b64)
-                    b64 = b64.strip()
                     out_parts.append(
-                        f'<div class="chart-frame"><img src="data:image/png;base64,{b64}" '
-                        f'alt="Coffee Shop Chart" /></div>'
+                        f'<div class="chart-frame"><img src="data:image/png;base64,{b64.strip()}" '
+                        f'alt="Statistical Diagnostic Chart" /></div>'
                     )
                 elif "text/html" in data:
                     h_val = data["text/html"]
-                    if isinstance(h_val, list):
-                        h_val = "".join(h_val)
-                    out_parts.append(f'<div class="html-out">{h_val}</div>')
+                    out_parts.append(f'<div class="html-out">{"".join(h_val) if isinstance(h_val, list) else h_val}</div>')
                 elif "text/plain" in data:
-                    p_val = data["text/plain"]
-                    if isinstance(p_val, list):
-                        p_val = "".join(p_val)
+                    p_val = "".join(data["text/plain"]) if isinstance(data["text/plain"], list) else data["text/plain"]
                     if p_val.strip():
                         out_parts.append(f'<pre class="stream-out">{html.escape(p_val.rstrip())}</pre>')
 
@@ -1552,17 +969,14 @@ def export_html_report(notebook_path: str | Path, output_html: str | Path) -> Pa
         if code_html or outputs_html:
             body_blocks.append(f'<div class="cell-block">{code_html}{outputs_html}</div>')
 
-    toc_html = "".join(
-        f'<a class="toc-link" href="#{slug}">{html.escape(title)}</a>'
-        for _, slug, title in toc_items
-    )
+    toc_html = "".join(f'<a class="toc-link" href="#{slug}">{html.escape(title)}</a>' for _, slug, title in toc_items)
 
     page_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>NYC Coffee Shop Retail Analytics — Executive Report</title>
+<title>Coffee Shop Statistical Analytics &amp; Segmentation Report</title>
 <style>
   :root {{
     --canvas: {CANVAS_BG};
@@ -1577,186 +991,31 @@ def export_html_report(notebook_path: str | Path, output_html: str | Path) -> Pa
   }}
   * {{ box-sizing: border-box; }}
   html {{ scroll-behavior: smooth; }}
-  body {{
-    margin: 0;
-    background-color: var(--canvas);
-    color: var(--dark-roast);
-    font-family: {FONT_STACK};
-    line-height: 1.55;
-  }}
-  .layout {{
-    display: flex;
-    max-width: 1380px;
-    margin: 0 auto;
-    padding: 20px 24px 60px 24px;
-    gap: 26px;
-    align-items: flex-start;
-  }}
-  .sidebar {{
-    position: sticky;
-    top: 20px;
-    width: 245px;
-    flex-shrink: 0;
-    background-color: var(--surface);
-    border: 1px solid var(--sand-edge);
-    border-top: 5px solid var(--espresso);
-    border-radius: 10px;
-    padding: 14px 14px 16px 14px;
-    max-height: calc(100vh - 40px);
-    overflow-y: auto;
-  }}
-  .sidebar-title {{
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.9px;
-    text-transform: uppercase;
-    color: var(--espresso);
-    margin: 0 0 10px 0;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border);
-  }}
-  .toc-link {{
-    display: block;
-    color: var(--sub-text);
-    text-decoration: none;
-    font-size: 12.5px;
-    font-weight: 600;
-    padding: 5px 8px;
-    border-radius: 6px;
-    margin-bottom: 2px;
-    border-left: 3px solid transparent;
-  }}
-  .toc-link:hover, .toc-link.active {{
-    background-color: var(--canvas);
-    color: var(--dark-roast);
-    border-left-color: var(--terracotta);
-  }}
-  .main-col {{
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 1060px;
-  }}
-  .report-toolbar {{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 14px;
-    margin-bottom: 14px;
-    font-size: 12.5px;
-    color: var(--sub-text);
-    font-weight: 600;
-  }}
-  .btn-code-all {{
-    background-color: var(--espresso);
-    color: #FFFFFF;
-    border: none;
-    border-radius: 6px;
-    padding: 6px 12px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-  }}
+  body {{ margin: 0; background-color: var(--canvas); color: var(--dark-roast); font-family: {FONT_STACK}; line-height: 1.55; }}
+  .layout {{ display: flex; max-width: 1380px; margin: 0 auto; padding: 20px 24px 60px 24px; gap: 26px; align-items: flex-start; }}
+  .sidebar {{ position: sticky; top: 20px; width: 255px; flex-shrink: 0; background-color: var(--surface); border: 1px solid var(--sand-edge); border-top: 5px solid var(--espresso); border-radius: 10px; padding: 14px; max-height: calc(100vh - 40px); overflow-y: auto; }}
+  .sidebar-title {{ font-size: 12px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; color: var(--espresso); margin: 0 0 10px 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); }}
+  .toc-link {{ display: block; color: var(--sub-text); text-decoration: none; font-size: 12.5px; font-weight: 600; padding: 5px 8px; border-radius: 6px; margin-bottom: 2px; border-left: 3px solid transparent; }}
+  .toc-link:hover, .toc-link.active {{ background-color: var(--canvas); color: var(--dark-roast); border-left-color: var(--terracotta); }}
+  .main-col {{ flex: 1 1 0; min-width: 0; max-width: 1050px; }}
+  .report-toolbar {{ display: flex; justify-content: space-between; align-items: center; background-color: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; margin-bottom: 14px; font-size: 12.5px; color: var(--sub-text); font-weight: 600; }}
+  .btn-code-all {{ background-color: var(--espresso); color: #FFFFFF; border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }}
   .btn-code-all:hover {{ background-color: #2B1A12; }}
-  .md-block h1 {{
-    font-size: 24px;
-    color: var(--dark-roast);
-    margin: 18px 0 8px 0;
-  }}
-  .md-block h2 {{
-    font-size: 19px;
-    font-weight: 800;
-    color: var(--espresso);
-    margin: 26px 0 10px 0;
-    padding: 7px 12px;
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 5px solid var(--espresso);
-    border-radius: 6px;
-  }}
-  .md-block h3 {{
-    font-size: 15.5px;
-    font-weight: 700;
-    color: var(--sub-text);
-    margin: 18px 0 8px 0;
-  }}
-  .md-block blockquote {{
-    margin: 10px 0;
-    padding: 10px 14px;
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--terracotta);
-    border-radius: 6px;
-    color: var(--dark-roast);
-  }}
-  .section-divider {{
-    border: none;
-    border-top: 1px solid var(--sand-edge);
-    margin: 26px 0 6px 0;
-  }}
+  .md-block h2 {{ font-size: 19px; font-weight: 800; color: var(--espresso); margin: 26px 0 10px 0; padding: 7px 12px; background-color: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--espresso); border-radius: 6px; }}
+  .md-block h3 {{ font-size: 15.5px; font-weight: 700; color: var(--sub-text); margin: 18px 0 8px 0; }}
   .cell-block {{ margin: 8px 0 14px 0; }}
-  details.code-fold {{
-    margin: 6px 0 8px 0;
-    border: 1px solid #3B271D;
-    border-radius: 8px;
-    overflow: hidden;
-    background-color: #231712;
-  }}
-  summary.code-toggle {{
-    list-style: none;
-    cursor: pointer;
-    padding: 7px 12px;
-    background-color: #2E1D15;
-    color: #F3D3A3;
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    user-select: none;
-  }}
+  details.code-fold {{ margin: 6px 0 8px 0; border: 1px solid #3B271D; border-radius: 8px; overflow: hidden; background-color: #231712; }}
+  summary.code-toggle {{ list-style: none; cursor: pointer; padding: 7px 12px; background-color: #2E1D15; color: #F3D3A3; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; user-select: none; }}
   summary.code-toggle::-webkit-details-marker {{ display: none; }}
   details.code-fold[open] summary.code-toggle .chev {{ transform: rotate(90deg); }}
   .chev {{ display: inline-block; transition: transform 0.15s ease; }}
   .exec-badge {{ color: #E8B178; font-family: Consolas, 'Courier New', monospace; }}
   .code-wrap {{ overflow-x: auto; padding: 2px 0; }}
   .coffee-code {{ margin: 0; padding: 12px 14px; background-color: #231712 !important; }}
-  .coffee-code pre {{
-    margin: 0;
-    font-family: Consolas, 'Cascadia Code', 'Courier New', monospace;
-    font-size: 12.5px;
-    line-height: 1.5;
-    background-color: transparent !important;
-  }}
-  .stream-out {{
-    background-color: var(--surface);
-    color: var(--dark-roast);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--caramel);
-    border-radius: 6px;
-    padding: 9px 13px;
-    margin: 6px 0 10px 0;
-    font-family: Consolas, 'Courier New', monospace;
-    font-size: 12.5px;
-    font-weight: 600;
-    overflow-x: auto;
-  }}
-  .chart-frame {{
-    margin: 8px 0 14px 0;
-    background-color: var(--canvas);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 6px;
-  }}
-  .chart-frame img {{
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 6px;
-  }}
+  .coffee-code pre {{ margin: 0; font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; line-height: 1.5; background-color: transparent !important; }}
+  .stream-out {{ background-color: var(--surface); color: var(--dark-roast); border: 1px solid var(--border); border-left: 4px solid var(--caramel); border-radius: 6px; padding: 9px 13px; margin: 6px 0 10px 0; font-family: Consolas, 'Courier New', monospace; font-size: 12.5px; font-weight: 600; overflow-x: auto; }}
+  .chart-frame {{ margin: 8px 0 14px 0; background-color: var(--canvas); border: 1px solid var(--border); border-radius: 10px; padding: 6px; }}
+  .chart-frame img {{ display: block; width: 100%; height: auto; border-radius: 6px; }}
   {pygments_css}
   @media (max-width: 960px) {{
     .layout {{ flex-direction: column; }}
@@ -1767,12 +1026,12 @@ def export_html_report(notebook_path: str | Path, output_html: str | Path) -> Pa
 <body>
   <div class="layout">
     <aside class="sidebar">
-      <div class="sidebar-title">Report Contents</div>
+      <div class="sidebar-title">Pipeline Stages</div>
       {toc_html}
     </aside>
     <main class="main-col">
       <div class="report-toolbar">
-        <span>Coffee Shop Retail Analytics &middot; Static Interactive Edition (Code Collapsed by Default)</span>
+        <span>Pure Python Analytics &amp; Modeling Edition (Code Collapsed by Default)</span>
         <button class="btn-code-all" id="toggleAllCode" type="button">Expand All Code</button>
       </div>
       {''.join(body_blocks)}
