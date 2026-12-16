@@ -2,6 +2,8 @@
 
 An end-to-end retail analytics system turning raw point-of-sale CSV transactions into an audited SQL Server Kimball Star Schema and an executive 5-page Power BI intelligence suite. Every metric reconciles to exact cent precision (`0.00` variance) across Python (`pandas`/Parquet), T-SQL (`CoffeeShopAnalytics`), and Power BI ([Coffee_Shop_Sales_Dashboard.pbix](powerbi/Coffee_Shop_Sales_Dashboard.pbix)).
 
+> **Python EDA & Standalone Report:** Explore the clean source notebook ([Coffee_Shop_Sales_Analysis.ipynb](notebooks/Coffee_Shop_Sales_Analysis.ipynb)) or open the full-page themed HTML edition with collapsible code blocks ([Coffee_Shop_Sales_Report.html](docs/Coffee_Shop_Sales_Report.html)).
+
 ![Python](https://img.shields.io/badge/Python-3.12%2B%20%7C%20pandas%20%26%20Parquet-3776AB?style=flat-square&logo=python&logoColor=white)
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-Kimball%20Star%20Schema-CC2927?style=flat-square&logo=microsoftsqlserver&logoColor=white)
 ![Power BI](https://img.shields.io/badge/Power%20BI-DAX%20%7C%2060%20Measures-F2C811?style=flat-square&logo=powerbi&logoColor=black)
@@ -85,9 +87,11 @@ nyc-coffee-shop-bi-platform/
 │       └── coffee_shop_sales_clean.parquet  # Compressed cleaned dataset (1.56 MB)
 ├── docs/
 │   ├── ARCHITECTURE_AND_AUDIT.md            # System architecture, QC gates, & audit summary
+│   ├── Coffee_Shop_Sales_Report.html        # Full-page Coffee Shop HTML report (collapsible code)
 │   └── DATA_QUALITY_REPORT.md               # Line-by-line raw POS forensic quality audit
 ├── notebooks/
-│   └── Coffee_Shop_Sales_Analysis.ipynb     # 145-cell reproducible EDA & SQL export notebook
+│   ├── coffee_theme.py                      # High-contrast editorial design & chart engine
+│   └── Coffee_Shop_Sales_Analysis.ipynb     # 65-code-cell reproducible EDA & SQL export notebook
 ├── powerbi/
 │   └── Coffee_Shop_Sales_Dashboard.pbix     # Packaged 5-page Power BI executive workbook
 ├── sql/
