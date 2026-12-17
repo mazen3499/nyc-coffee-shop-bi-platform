@@ -1,6 +1,6 @@
 # Data quality report
 
-Dataset: `Coffee_Shop_Sales.csv`
+Dataset: `Coffee Shop Sales.csv` ([Coffee Shop Sales Dataset on Kaggle](https://www.kaggle.com/datasets/srisyra02/coffee-shop-sales-dataset), published by Srimathy Sivanessan under [CC0: Public Domain](https://creativecommons.org/publicdomain/zero/1.0/))
 Audit date: 2026-10-15
 Raw file modified: no
 
@@ -14,7 +14,7 @@ The file is complete and consistent enough to analyze without removing or imputi
 4. One product name has a trailing space.
 5. Monthly volume roughly doubles between January and June.
 6. The three stores have different trading hours.
-7. The file does not state the currency, the data source or the license.
+7. The CSV file itself does not state the currency; its Kaggle release credits Srimathy Sivanessan under CC0: Public Domain.
 
 ## Method
 
@@ -237,6 +237,6 @@ The file cannot answer questions about customers, payment methods, baskets or or
 
 ## Open items
 
-- The file does not name its source or license. Both need to be confirmed before the dataset is committed to a public repository.
+- Source and license confirmed on Kaggle ([Coffee Shop Sales Dataset](https://www.kaggle.com/datasets/srisyra02/coffee-shop-sales-dataset), published by Srimathy Sivanessan under [CC0: Public Domain](https://creativecommons.org/publicdomain/zero/1.0/)), permitting public redistribution in `data/raw/` and `data/processed/`.
 - The currency of `unit_price` is not stated, so amounts are reported without a currency symbol.
 - The reasons for the missing IDs and the price differences are unknown and cannot be settled from the file.

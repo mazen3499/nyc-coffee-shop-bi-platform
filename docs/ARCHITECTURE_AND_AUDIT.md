@@ -1,6 +1,6 @@
 # Architecture, Data Model & Quality Audit
 
-Technical reference for the **NYC Coffee Shop Retail Analytics & Executive BI Platform** covering Python ingestion, SQL Server Kimball modeling, Power BI semantic/visual design, forensic data audit findings, and automated test verification.
+Technical reference for **NYC Coffee Shop Sales Analytics** covering Python statistical validation, SQL Server Kimball star-schema modeling, Power BI semantic and visual design, raw POS data quality findings, and automated test verification.
 
 ---
 
@@ -8,20 +8,22 @@ Technical reference for the **NYC Coffee Shop Retail Analytics & Executive BI Pl
 
 | Stage | Artifact | Key Engineering Decisions |
 | :--- | :--- | :--- |
-| **1. Raw POS Ingestion & EDA** | [Coffee_Shop_Sales_Analysis.ipynb](../notebooks/Coffee_Shop_Sales_Analysis.ipynb) | Reads the raw POS dataset ([Coffee Shop Sales Dataset on Kaggle](https://www.kaggle.com/datasets/srisyra02/coffee-shop-sales-dataset), `149,116` rows) strictly as strings first (`transaction_id`, dates `%m/%d/%y`, times `%H:%M:%S`), trims stray spaces, preserves `float64` financial precision on `unit_price`, computes RAM-optimized feature columns (`day_type` unified to `Weekday`/`Weekend`), and exports compressed Parquet. |
-| **2. Cleaned Analytical Snapshot** | [coffee_shop_sales_clean.parquet](../data/processed/coffee_shop_sales_clean.parquet) | Compresses the `25.31 MB` cleaned CSV export down to `1.56 MB` (`93.8%` storage reduction) while retaining exact types and control totals (`149,116` rows, `214,470` units, `698,812.33` sales). |
-| **3. SQL Server Warehouse (`sql/01`–`07`)** | [sql/](../sql/) | Builds `CoffeeShopAnalytics` with staging (`stg.CoffeeShopSales`, `stg.vCoffeeShopSalesTyped`), ETL audit logging (`etl.LoadAudit`), Kimball dimensions (`DimDate`, `DimTime`, `DimStore`, `DimProduct`), and clustered/nonclustered indexed `dbo.FactSales`. |
-| **4. Executive BI Layer** | [Coffee_Shop_Sales_Dashboard.pbix](../powerbi/Coffee_Shop_Sales_Dashboard.pbix) | Connects directly to SQL Server via parameterized Power Query (`pServerName`, `pDatabaseName`), computes `60` DAX measures in `'Key Measures'`, and delivers 5 analytical pages plus a hidden `Data Notes` audit page. |
-| **5. Automated Logic & Quality Tests** | [validate_sql_logic.py](../tests/validate_sql_logic.py) & [test_pipeline_validation.py](../tests/test_pipeline_validation.py) | Parses set-based T-SQL scripts via `sqlglot`, executes full Star Schema ETL, all `10` QC checks (`QC01`–`QC10`), and all `22` analytical queries (`Q01`–`Q22`) in DuckDB against `pandas` ground truth, and verifies Parquet control totals. |
+| **1. Raw POS Dataset** | [Coffee Shop Sales.csv](../data/raw/Coffee%20Shop%20Sales.csv) | Original `149,116`-row (`12.71 MiB`) POS export from the [Coffee Shop Sales Dataset on Kaggle](https://www.kaggle.com/datasets/srisyra02/coffee-shop-sales-dataset) (published by Srimathy Sivanessan, `CC0: Public Domain`), tracked unaltered as the immutable source of truth. |
+| **2. Python Statistical & Modeling Pipeline** | [Coffee_Shop_Sales_Analysis.ipynb](../notebooks/Coffee_Shop_Sales_Analysis.ipynb) & [coffee_theme.py](../notebooks/coffee_theme.py) | 7-stage, `17`-code-cell notebook (`38` total cells) + standalone HTML report ([Coffee_Shop_Sales_Report.html](Coffee_Shop_Sales_Report.html)) covering raw quality checks, trailing-space normalization, `float64` price precision, Holm-Bonferroni hypothesis tests, OLS daily trend modeling, and K-Means++ SKU clustering. |
+| **3. Cleaned Analytical Exports** | [coffee_shop_sales_clean.csv](../data/processed/coffee_shop_sales_clean.csv) & [coffee_shop_sales_clean.parquet](../data/processed/coffee_shop_sales_clean.parquet) | Ships both an Excel-ready `25.31 MiB` cleaned CSV (`26` columns) and a `1.56 MiB` typed Parquet snapshot (`93.8%` smaller) with verified cell-for-cell parity (`149,116` rows, `214,470` units, `698,812.33` sales). |
+| **4. SQL Server Warehouse (`sql/01`–`07`)** | [sql/](../sql/) | Builds `CoffeeShopAnalytics` with staging (`stg.CoffeeShopSales`, `stg.vCoffeeShopSalesTyped`), ETL audit logging (`etl.LoadAudit`), Kimball dimensions (`DimDate`, `DimTime`, `DimStore`, `DimProduct`), and clustered/nonclustered indexed `dbo.FactSales`. |
+| **5. Power BI Report** | [Coffee_Shop_Sales_Dashboard.pbix](../powerbi/Coffee_Shop_Sales_Dashboard.pbix) | Connects directly to SQL Server via parameterized Power Query (`pServerName`, `pDatabaseName`), computes `60` DAX measures in `'Key Measures'`, and delivers 5 analytical pages plus an internal `Data Notes` audit page. |
+| **6. Automated Logic & Parity Tests** | [validate_sql_logic.py](../tests/validate_sql_logic.py) & [test_pipeline_validation.py](../tests/test_pipeline_validation.py) | Parses set-based T-SQL scripts via `sqlglot`, executes full Star Schema ETL, all `10` QC checks (`QC01`–`QC10`), and all `22` analytical queries (`Q01`–`Q22`) in DuckDB against `pandas` ground truth, and verifies CSV/Parquet control totals. |
 
 ---
 
-## 2. Python EDA & Memory Optimization
+## 2. Python Statistical & Modeling Pipeline
 
-Audited inside [Coffee_Shop_Sales_Analysis.ipynb](../notebooks/Coffee_Shop_Sales_Analysis.ipynb) across `145` sequentially executed code cells (`pandas 3.0.5`, `numpy 2.5.2`, `pyarrow 26.0.0`):
-- **DataFrame RAM Optimization:** Downcast integer keys/counts (`transaction_id` to `int32`) and applied dictionary/categorical encoding where appropriate while explicitly retaining `unit_price` as `float64` to prevent floating-point rounding drift in revenue arithmetic. Memory footprint dropped from `21.82 MB` to `7.02 MB` (`67.8%` RAM reduction).
-- **Disk Footprint Optimization:** Exported typed Parquet (`1.56 MB`) vs cleaned CSV (`25.31 MB`), cutting disk usage by `93.8%` for fast reproducible local analytics without tracking raw/intermediate CSVs in Git.
-- **Taxonomy Alignment:** Standardized `day_type` strictly to `Weekday` and `Weekend` to match SQL query `Q14` and Power BI's `DimDate[Day Type]` attribute.
+Implemented in [Coffee_Shop_Sales_Analysis.ipynb](../notebooks/Coffee_Shop_Sales_Analysis.ipynb) across `7` stages (`17` code cells, `6` diagnostic figures) with shared helpers in [coffee_theme.py](../notebooks/coffee_theme.py):
+- **Type Discipline & Cleaning:** Trims stray whitespace (`1,952` rows of `Scottish Cream Scone `), downcasts integer IDs/quantities and categorical strings, and retains `unit_price` as `float64` with explicit cent-level `np.round(..., 2)` revenue math so totals match SQL `DECIMAL(12,2)` (`698,812.33`).
+- **Holm-Bonferroni Hypothesis Testing (`scipy.stats`):** Runs 5 family-wise error-corrected tests (`alpha = 0.05`) confirming no weekday vs. weekend daily revenue gap (Mann-Whitney U & Welch t-test `p_adj = 1.00`), no significant daily total revenue gap across stores, significant store-level ticket-size differences, and structural Store × Day-Period dependence.
+- **Trend Decomposition & Unsupervised SKU Clustering:** Compares linear OLS (`+20.84/day`, `R^2 = 0.8451`) against compound log-linear OLS (`+0.543%/day`, `R^2 = 0.8561`), and segments all `80` SKUs via multi-restart K-Means++ (`k = 3`, Silhouette `0.742`) into `Core Volume Staples` (`52` SKUs, `88.9%` of revenue), `High-Price Specialty` (`24` SKUs, `9.9%`), and `Low-Price Add-Ons` (`4` SKUs, `1.2%`).
+- **Dual-Format Output:** Pairs `coffee_shop_sales_clean.parquet` (`1.56 MiB`) for fast Python reads with `coffee_shop_sales_clean.csv` (`25.31 MiB`) for direct spreadsheet inspection, standardizing `day_type` (`Weekday`/`Weekend`) across Python, SQL (`Q14`), and Power BI (`DimDate[Day Type]`).
 
 ---
 
@@ -64,9 +66,9 @@ The packaged deliverable [Coffee_Shop_Sales_Dashboard.pbix](../powerbi/Coffee_Sh
 
 ---
 
-## 5. Forensic Data Quality Findings
+## 5. Data Quality Audit Findings
 
-Full raw-file verification tables appear in [DATA_QUALITY_REPORT.md](DATA_QUALITY_REPORT.md) for the source dataset ([Coffee Shop Sales Dataset on Kaggle](https://www.kaggle.com/datasets/srisyra02/coffee-shop-sales-dataset)). Key findings preserved transparently rather than silently dropped:
+Full raw-file verification tables appear in [DATA_QUALITY_REPORT.md](DATA_QUALITY_REPORT.md) for the source dataset ([Coffee Shop Sales Dataset on Kaggle](https://www.kaggle.com/datasets/srisyra02/coffee-shop-sales-dataset), published by Srimathy Sivanessan under `CC0: Public Domain`). Key findings preserved transparently rather than silently dropped:
 1. **Grain & Currency:** Each of the `149,116` rows represents a product line with a unique `transaction_id` (`29,260` same-store/same-second multi-item timestamp groups totaling `61,586` rows cannot be collapsed into customer baskets without an order ID). Currency is unstated in source, so monetary figures render without currency symbols.
 2. **Whitespace Normalization:** `product_id = 78` (`Scottish Cream Scone `) carried a trailing space on all `1,952` rows; trimmed cleanly during Python EDA, SQL view load (`LTRIM`/`RTRIM`), and Power BI load while preserving `80` unique SKUs.
 3. **Sequence Gaps:** `340` `transaction_id` values (`0.23%` of range `1..149,456`) are absent across `12` overnight gaps between trading days (zero mid-day interruptions and zero duplicate IDs).

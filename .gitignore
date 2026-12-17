@@ -7,10 +7,6 @@ localSettings.json
 .env
 .env.*
 
-# Heavy raw/intermediate CSVs (keep compressed Parquet snapshot)
-data/raw/*.csv
-data/processed/*.csv
-
 # Python & Jupyter artifacts
 __pycache__/
 *.py[cod]
